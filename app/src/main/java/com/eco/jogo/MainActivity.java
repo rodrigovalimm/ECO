@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -46,6 +47,23 @@ public class MainActivity extends Activity {
             retorno.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, dados));
             retorno = null;
         }
+    }
+
+    // tela cheia: barras escondidas, voltam ao deslizar da borda
+    @Override public void onWindowFocusChanged(boolean foco) {
+        super.onWindowFocusChanged(foco);
+        if (foco) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    // botão voltar: volta de tela ou pausa; no início, sai do app
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("(function(){var t=document.querySelector('.tela:not([hidden])');"
+            + "if(!t){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));return true}"
+            + "var b=t.querySelector('.voltar,#voltarMenu,#voltarMundos,#menu,#sair');"
+            + "if(b){b.click();return true}return false})()",
+            r -> { if (!"true".equals(r)) finish(); });
     }
 
     @Override protected void onPause() { super.onPause(); web.onPause(); }
