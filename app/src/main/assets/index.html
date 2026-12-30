@@ -196,6 +196,8 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #moedasFim small,#resumo{display:none}
 #recFim:empty{display:none}
 #recFim.novo{display:inline-block;margin:4px 0;padding:3px 14px;background:var(--sol);color:var(--tinta);border-radius:99px;font-size:15px;text-shadow:none}
+#ajustes h3{margin:18px 0 8px}
+#ajustes .difs{margin-bottom:6px}
 </style>
 </head>
 <body data-tela="inicio">
@@ -227,17 +229,18 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <button type="button" class="sec voltar">Voltar</button>
 </div></div>
 <div class="tela" id="roleta" hidden><div class="cartao">
-  <h2>Roleta grátis</h2>
+  <h2>Roleta</h2>
   <p class="saldo"><i class="moeda"></i><b data-saldo>0</b> moedas</p>
   <div class="colunas">
     <div><canvas id="roda" width="440" height="440" aria-hidden="true"></canvas></div>
     <div>
       <p id="premio" role="status"></p>
       <button type="button" id="girar">Girar</button>
+      <button type="button" class="sec" id="comprarGiro">Girar por 150 <i class="moeda"></i></button>
       <p id="garantia"></p>
       <ul id="chances" aria-label="Chances"></ul>
       <details><summary>Regras</summary>
-      <p><small>1 giro por dia e 1 ao completar as missões (guarda até 5). Giros nunca são vendidos. Itens não se repetem: se esgotados, paga 150. Exclusivos não saem.</small></p>
+      <p><small>1 giro por dia e 1 ao completar as missões (guarda até 5). Giro extra custa 150 moedas ganhas jogando. Moedas não são vendidas. Itens não se repetem: se esgotados, paga 150. Exclusivos não saem.</small></p>
       </details>
     </div>
   </div>
@@ -254,8 +257,11 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <p id="regra"></p>
   <p id="recInicio"></p>
   <div class="principal"><button type="button" id="aventura">Aventura</button><button type="button" id="jogar">Infinito</button></div>
+  <div class="principal"><button type="button" class="sec" id="curto">Curto-circuito</button><button type="button" class="sec" id="duelo">Passa o eco (2P)</button></div>
   <details><summary>Como jogar</summary>
     <p>Colete cristais. A cada 5, um <b>eco</b> passa a refazer o seu caminho. Não toque nele — e não fique parado. Passar raspando dá bônus (uma vez por eco a cada cristal).</p>
+    <p><b>Curto-circuito:</b> faça um eco bater no outro para destruir os dois (+50).</p>
+    <p><b>Passa o eco:</b> turnos de 20 s no mesmo celular. Cada um enfrenta os rastros dos turnos anteriores. Quem morrer perde.</p>
     <p><small>Arraste em qualquer lugar ou use WASD / setas. Esc pausa.</small></p>
   </details>
   <button type="button" class="sec voltar">Voltar</button>
@@ -281,6 +287,10 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <div class="colunas">
     <div>
       <div class="difs" id="trilhas" role="group" aria-label="Trilha"><button type="button" data-trilha="classica">Clássica</button><button type="button" data-trilha="trap">Trap</button><button type="button" data-trilha="reggaeton">Reggaeton</button><button type="button" data-trilha="funk">Funk</button><button type="button" data-trilha="house">Eletrônica</button><button type="button" data-trilha="lofi">Lo-fi</button><button type="button" data-trilha="meu" hidden>Meu áudio</button></div>
+      <h3>Controle</h3>
+      <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
+      <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
+      <h3>Som</h3>
       <label><span id="nomeVol">Música</span> <output id="volMusN"></output><input type="range" id="volMus" min="0" max="100" step="5"></label>
       <label>Efeitos <output id="volFxN"></output><input type="range" id="volFx" min="0" max="100" step="5"></label>
       <button type="button" class="sec" id="meuAudio">Tocar música do meu aparelho</button>
@@ -549,7 +559,7 @@ const Eco = (() => {
     if (s.y !== y) s.vy = 0;
     s.hist.push({ t: s.t, x: s.x, y: s.y });
     const corte = s.t - s.d.ATRASO*s.d.MAX_ECOS - 2.5;   // inclui o rastro da morte
-    while (s.hist.length > 2 && s.hist[1].t < corte) s.hist.shift();
+    while (!s.duelo && s.hist.length > 2 && s.hist[1].t < corte) s.hist.shift();
 
     /* anti-imobilidade: permanecer na mesma região abre uma fenda */
     if (Math.hypot(s.x - s.ancora.x, s.y - s.ancora.y) > C.RAIO_PARADO) s.ancora = { x: s.x, y: s.y, t: s.t };
@@ -559,7 +569,7 @@ const Eco = (() => {
     if (s.t >= s.comboAte) s.combo = 0;
     for (const e of s.ecos) {
       if (s.t < e.atraso) continue;               // ainda não há passado para repetir
-      const p = posEm(s.hist, s.t - e.atraso);
+      const p = e.trilha ? posEm(e.trilha, s.t) : posEm(s.hist, s.t - e.atraso);   // trilha: turno de outro jogador
       e.x = p.x; e.y = p.y;
       if (!e.visivel) { e.visivel = true; e.aviso = C.AVISO; s.eventos.push({ tipo: "surge", x: e.x, y: e.y }); }
       else if (e.aviso > 0) e.aviso -= dt;
@@ -577,7 +587,9 @@ const Eco = (() => {
       } else if (d < C.PERTO && e.livre) e.perto = true;
     }
 
+    if (s.curto) curtoCircuito(s);
     if (s.fase) { perigos(s, dt); if (s.fim) return; }
+    if (s.limite && s.t >= s.limite) { s.fim = "turno"; return; }
 
     const c = s.cristal;
     if (Math.hypot(c.x - s.x, c.y - s.y) < C.RJ + C.RC) {
@@ -586,13 +598,25 @@ const Eco = (() => {
       s.eventos.push({ tipo: "coleta", x: c.x, y: c.y });
       if (s.ecos.length >= s.d.MAX_ECOS) s.extra++;
       else if (s.cristais % s.por === 0)
-        s.ecos.push({ atraso: s.d.ATRASO*(s.ecos.length + 1), x: 0, y: 0, visivel: false, aviso: C.AVISO });
+        { let k = 1; while (s.ecos.some(e => e.atraso === s.d.ATRASO*k)) k++;   // menor vaga livre
+        s.ecos.push({ atraso: s.d.ATRASO*k, x: 0, y: 0, visivel: false, aviso: C.AVISO }); }
       if (s.fase && s.cristais >= s.fase.meta) { s.fim = "vitoria"; return; }
       s.cristal = novoCristal(s);
     } else if ((c.resta -= dt) <= 0) {
       s.extra++;
       s.eventos.push({ tipo: "expira", x: c.x, y: c.y });
       s.cristal = novoCristal(s);
+    }
+  }
+  /* Curto-circuito: dois ecos armados que se tocam se destroem */
+  function curtoCircuito(s) {
+    for (let i = 0; i < s.ecos.length; i++) for (let j = i + 1; j < s.ecos.length; j++) {
+      const a = s.ecos[i], b = s.ecos[j];
+      if (!a.armado || !b.armado || Math.hypot(a.x - b.x, a.y - b.y) >= 2*C.RE + 30) continue;
+      s.ecos.splice(j, 1); s.ecos.splice(i, 1);
+      s.curtos = (s.curtos || 0) + 1; s.pontos += 50;
+      s.eventos.push({ tipo: "curto", x: (a.x + b.x)/2, y: (a.y + b.y)/2 });
+      return;
     }
   }
   function avancar(s, dx, dy, dt) {
@@ -671,7 +695,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const CHAVE = "eco.save", VERSAO = 1;
   const inteiro = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max;
   const dados = { v: VERSAO, moedas: 0, volMus: 100, volFx: 100, ultimo: "infinito",
-    itens: [], comprados: [], rastro: "linha", tema: "original", giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
+    itens: [], comprados: [], gr: 0, controle: "parado", sens: "media", rastro: "linha", tema: "original", giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
   const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (_) {} };
   const pintarSaldo = () => { for (const e of document.querySelectorAll("[data-saldo]")) e.textContent = dados.moedas; };
 
@@ -863,18 +887,20 @@ if (typeof module !== "undefined") module.exports = Eco;
   const pool = r => Object.values(ITENS).filter(i => i.rar === r && !possui(i.id)).map(i => i.id);
   function pintarRoleta() {
     pintarSaldo();
-    $("girar").textContent = "Girar (" + giros() + ")"; $("girar").disabled = !!girando || !giros();
+    $("girar").textContent = "Giro grátis (" + giros() + ")"; $("girar").disabled = !!girando || !giros(); $("comprarGiro").disabled = !!girando || dados.moedas < PRECO_GIRO;
     const resta = Eco.GARANTIA - dados.seco, tem = pool("comum").length + pool("raro").length;
     $("garantia").textContent = !tem ? "Todos os itens da roleta já são seus: a fatia de item paga 150." : resta <= 1 ? "Item garantido no próximo giro!" : "Item garantido em até " + resta + " giros.";
     $("chances").textContent = "";
     for (const [k, p] of Eco.CHANCES) { const li = document.createElement("li"); li.textContent = FATIAS[k][2] + ": " + p + "%" + ((k === "comum" || k === "raro") && !pool(k).length ? " (esgotado: 150)" : ""); $("chances").append(li); }
     desenharRoda();
   }
-  function girar() {
+  const PRECO_GIRO = 150;
+  function girar(pago) {
     virarDia();
-    if (girando || !giros()) return pintarRoleta();
+    if (girando || (pago ? dados.moedas < PRECO_GIRO : !giros())) return pintarRoleta();
     const r = Eco.sortear(Math.random, dados.seco, pool("comum"), pool("raro"));
-    dados.usados = Math.max(dados.usados + 1, dados.giros - 4); dados.seco = r.seco;
+    if (pago) { dados.moedas -= PRECO_GIRO; dados.gr += PRECO_GIRO; } else dados.usados = Math.max(dados.usados + 1, dados.giros - 4);
+    dados.seco = r.seco;
     if (r.item) dados.itens.push(r.item); else dados.moedas += r.moedas;
     gravar();   // o prêmio já está salvo antes da animação
     let ini = 0; for (const [k, p] of Eco.CHANCES) { if (k === r.faixa) { ini += p*(.2 + Math.random()*.6); break; } ini += p; }   // para longe das bordas
@@ -883,9 +909,9 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (calmo.matches) { angulo = fim; return mostrarPremio(); }
     const de = angulo % volta, ate = fim + volta*Math.ceil((de - fim)/volta + 4);
     girando = { t0: performance.now(), de, ate, mostrarPremio };
-    $("premio").textContent = "Girando…"; $("girar").disabled = true;
+    $("premio").textContent = "Girando…"; $("girar").disabled = $("comprarGiro").disabled = true; pintarSaldo();
   }
-  $("girar").onclick = girar;
+  $("girar").onclick = () => girar(false); $("comprarGiro").onclick = () => girar(true);
   function animarTelas() {
     if (modo === "colecao" && !calmo.matches) pintarPrevia();
     if (girando) {
@@ -901,7 +927,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const diaOk = v => !!v && data(v.d) && Array.isArray(v.p) && v.p.length === 3 && v.p.every(n => inteiro(n)) && Array.isArray(v.r) && v.r.length === 3 && v.r.every(b => typeof b === "boolean");
   const tipoDe = (id, t) => typeof id === "string" && Object.hasOwn(ITENS, id) && ITENS[id].tipo === t;
   /* campos novos do save: todos opcionais, para aceitar saves antigos */
-  const EXTRAS = { itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema"), giros: v => inteiro(v), usados: v => inteiro(v),
+  const EXTRAS = { gr: v => inteiro(v), controle: v => ["parado", "canto", "segue"].includes(v), sens: v => ["alta", "media", "baixa"].includes(v), itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema"), giros: v => inteiro(v), usados: v => inteiro(v),
     seco: v => inteiro(v, Eco.GARANTIA - 1), diario: data, bonus: data, dia: diaOk,
     trilha: v => ["classica", "trap", "reggaeton", "funk", "house", "lofi"].includes(v), volTrap: v => inteiro(v, 100), volReg: v => inteiro(v, 100), volFunk: v => inteiro(v, 100), volHouse: v => inteiro(v, 100), volLofi: v => inteiro(v, 100), dPago: data,
     desafio: v => !!v && data(v.d) && inteiro(v.t) && inteiro(v.c, 15) && inteiro(v.n) };
@@ -915,8 +941,35 @@ if (typeof module !== "undefined") module.exports = Eco;
   })();
   const liberada = i => i === 0 || estr[i - 1] > 0;
   const marcas = n => "★".repeat(n) + "☆".repeat(3 - n);
-  let diario = false;
-  const nova = () => diario ? Eco.desafio(hoje()) : Eco.novo(Math.random, dif, mapa, faseAtual);
+  let diario = false, especial = null, duelo = null;
+  const novoDuelo = () => ({ turno: 0, trilhas: [], placar: [0, 0], fim: false });
+  const chaveCurto = () => "eco.curto." + dif + "." + mapa;
+  const lerCurto = () => { try { return parseInt(localStorage.getItem(chaveCurto()), 10) || 0; } catch (_) { return 0; } };
+  function salvarCurto(p) { if (p <= lerCurto()) return false; try { localStorage.setItem(chaveCurto(), String(p)); } catch (_) {} return true; }
+  function nova() {
+    if (diario) return Eco.desafio(hoje());
+    if (especial === "curto") { const n = Eco.novo(Math.random, dif, mapa); n.curto = true; n.por = 2; return n; }
+    if (especial === "duelo") {
+      const n = Eco.novo(Math.random, "normal", "aberto");
+      n.duelo = true; n.por = Infinity; n.limite = 20;
+      n.ecos = duelo.trilhas.slice(-5).map(t => ({ atraso: 0, trilha: t.h, dono: t.dono, x: 0, y: 0, visivel: false, aviso: Eco.C.AVISO }));
+      return n;
+    }
+    return Eco.novo(Math.random, dif, mapa, faseAtual);
+  }
+  function terminarDuelo() {
+    const j = duelo.turno % 2, pl = duelo.placar;
+    pl[j] += s.cristais;
+    const placar = "J1 " + pl[0] + "  x  " + pl[1] + " J2";
+    if (s.fim === "turno") {
+      duelo.trilhas.push({ h: s.hist.slice(), dono: j + 1 }); duelo.turno++;
+      $("causa").textContent = "Passe o celular"; $("pontos").textContent = "Jogador " + (2 - j); $("denovo").textContent = "Começar";
+    } else {
+      duelo.fim = true; explodir();
+      $("causa").textContent = "Jogador " + (j + 1) + " caiu"; $("pontos").textContent = "Vitória do J" + (2 - j); $("denovo").textContent = "Revanche";
+    }
+    $("unid").textContent = placar; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
+  }
   function limpar() { parts = []; rastro = []; ondas = []; textos = []; dicaAte = 0; pulsoEm = 0; tremor = 0; soltar(); teclas.clear(); }
   function cartaoGrade(lista, cor, html, livre, acao) {
     const b = document.createElement("button");
@@ -941,7 +994,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     });
     mostrar("fases");
   }
-  function irMenu() { modo = "inicio"; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
+  function irMenu() { modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
   function abrir(id) { modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
     if (id === "colecao") { aba = "skin"; visto = skin; pintarColecao(); }
     if (id === "roleta") { $("premio").textContent = ""; pintarRoleta(); }
@@ -951,10 +1004,11 @@ if (typeof module !== "undefined") module.exports = Eco;
     const i = proximaPendente();
     $("rapidoInfo").textContent = (dados.ultimo === "aventura" ? "Aventura · " + MUNDOS[FASES[i].mundo].nome + " " + (i % 4 + 1) : "Infinito · " + REGRAS[mapa][0]) + " · " + NOMES[dif];
   }
-  function jogarRapido() { diario = false; faseAtual = dados.ultimo === "aventura" ? proximaPendente() : null; comecar(); }
+  function jogarRapido() { especial = null; diario = false; faseAtual = dados.ultimo === "aventura" ? proximaPendente() : null; comecar(); }
   pintarRapido(); pintarInicio();
   function guardarRec() {   // Infinito abandonado pela pausa também vale recorde
     if (modo !== "pausa" || faseAtual !== null || diario) return;
+    if (especial) { if (especial === "curto") salvarCurto(s.pontos); return; }
     progredir("pontos", s.pontos);
     if (s.pontos <= recorde) return;
     recorde = s.pontos; memoria[chaveRec()] = recorde; melhor = Math.max(melhor, recorde);
@@ -1163,7 +1217,8 @@ if (typeof module !== "undefined") module.exports = Eco;
   function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
   function comecar() {
     ligarAudio();
-    if (!diario) dados.ultimo = faseAtual === null ? "infinito" : "aventura"; gravar(); $("copiaMsg").textContent = "";
+    if (especial === "duelo" && (!duelo || duelo.fim)) duelo = novoDuelo();
+    if (!diario && !especial) dados.ultimo = faseAtual === null ? "infinito" : "aventura"; gravar(); $("copiaMsg").textContent = "";
     limpar(); s = nova(); s.moedas = 0;
     modo = "jogo"; mostrar(null); document.activeElement && document.activeElement.blur();
   }
@@ -1171,9 +1226,17 @@ if (typeof module !== "undefined") module.exports = Eco;
   function continuar() { ligarAudio(); if (!s.ancora.perdoada) { s.ancora.t = Math.max(s.ancora.t, s.t - s.d.T_ALERTA); s.ancora.perdoada = true; } modo = "jogo"; mostrar(null); document.activeElement && document.activeElement.blur(); }
   function terminar() {
     modo = "fim"; fimEm = performance.now(); soltar();
+    if (especial === "duelo") { $("proxima").hidden = true; $("copiarFim").hidden = true; $("pontos").className = "pontos"; return terminarDuelo(); }
     progredir("partidas", 1);
     $("copiarFim").hidden = !s.diario;
+    $("denovo").textContent = "Repetir";
     if (s.diario) { $("proxima").hidden = true; $("pontos").className = "pontos"; return terminarDia(); }
+    if (especial === "curto") {
+      const rec = salvarCurto(s.pontos);
+      $("proxima").hidden = true; $("pontos").className = "pontos"; $("causa").textContent = CAUSAS[s.fim]; $("pontos").textContent = s.pontos; $("unid").textContent = "pontos";
+      $("recFim").textContent = rec ? "Novo recorde" : ""; $("recFim").className = rec ? "novo" : "";
+      explodir(); return pintarMoedas(0, 0);
+    }
     if (faseAtual === null) progredir("pontos", s.pontos); else if (s.fim === "vitoria") progredir("fase", 1);
     $("proxima").hidden = true; $("pontos").className = "pontos";
     if (faseAtual !== null) return terminarFase();
@@ -1241,7 +1304,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   $("copiarDia").onclick = () => copiarResultado("diaInfo");
   $("copiarFim").onclick = () => copiarResultado("copiaMsg");
-  $("desafio").onclick = () => { diario = true; faseAtual = null; comecar(); };
+  $("desafio").onclick = () => { especial = null; diario = true; faseAtual = null; comecar(); };
   function terminarFase() {
     const venceu = s.fim === "vitoria", f = s.fase;
     $("recFim").className = ""; $("recFim").textContent = "";
@@ -1268,13 +1331,13 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   const podeReiniciar = () => modo === "fim" && !$("fim").hidden;   // botão visível responde no 1º toque
   const reiniciar = () => { if (podeReiniciar()) comecar(); };
-  const toqueLivre = () => { if (s.fim !== "vitoria") reiniciar(); };   // na vitória, só pelos botões
+  const toqueLivre = () => { if (s.fim !== "vitoria" && especial !== "duelo") reiniciar(); };   // na vitória, só pelos botões
   $("fim").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; e.preventDefault(); toqueLivre(); });
   const proximaFase = () => { if (podeReiniciar() && faseAtual !== null && faseAtual < FASES.length - 1) { faseAtual++; comecar(); } };
   $("menu").onclick = () => { if (podeReiniciar()) irMenu(); };
   $("proxima").onclick = proximaFase;
   $("aventura").onclick = verMundos; $("voltarMenu").onclick = irMenu; $("navAventura").onclick = verMundos; $("voltarMundos").onclick = verMundos;
-  $("pausaBtn").onclick = e => { e.currentTarget.blur(); pausar(); }; $("sair").onclick = sair; $("reiniciarFase").onclick = () => { guardarRec(); comecar(); };
+  $("pausaBtn").onclick = e => { e.currentTarget.blur(); pausar(); }; $("sair").onclick = sair; $("reiniciarFase").onclick = () => { guardarRec(); if (especial === "duelo") duelo = null; comecar(); };
   $("rapido").onclick = jogarRapido;
   for (const [b, id] of [["abrirModos","modos"],["abrirColecao","colecao"],["abrirAjustes","ajustes"],["abrirRoleta","roleta"],["abrirMissoes","telaMissoes"]]) $(b).onclick = () => abrir(id);
   for (const b of document.querySelectorAll(".voltar")) b.onclick = irMenu;
@@ -1316,16 +1379,18 @@ if (typeof module !== "undefined") module.exports = Eco;
     estr = estr.map((n, i) => Math.max(n, o.estr[i]));
     /* compras: o saldo é o maior total ganho menos tudo que foi comprado, para importar não devolver moedas gastas */
     const gasto = l => [...new Set(l)].reduce((a, id) => a + PRECOS[ITENS[id].rar], 0);
+    const giroPago = o.gr || 0;
     const comprados = [...new Set([...dados.comprados, ...(o.comprados || [])])];
-    const ganho = Math.max(dados.moedas + gasto(dados.comprados), o.moedas + gasto(o.comprados || []));
-    dados.moedas = Math.max(0, ganho - gasto(comprados)); dados.comprados = comprados;
+    const ganho = Math.max(dados.moedas + gasto(dados.comprados) + dados.gr, o.moedas + gasto(o.comprados || []) + giroPago);
+    dados.gr = Math.max(dados.gr, giroPago);
+    dados.moedas = Math.max(0, ganho - gasto(comprados) - dados.gr); dados.comprados = comprados;
     dados.itens = [...new Set([...dados.itens, ...(o.itens || []), ...comprados])];
     if ((o.usados || 0) > dados.usados) dados.seco = o.seco || 0;
     for (const k of ["giros", "usados"]) dados[k] = Math.max(dados[k], o[k] || 0);
     const a = dados.desafio, b = o.desafio;
     if (b && b.d > a.d) dados.desafio = b;
     else if (b && b.d === a.d) dados.desafio = { d: a.d, t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t, c: Math.max(a.c, b.c), n: Math.max(a.n, b.n) };
-    for (const k of ["trilha", "volTrap", "volReg", "volFunk", "volHouse", "volLofi"]) if (o[k] !== undefined) dados[k] = o[k];
+    for (const k of ["controle", "sens", "trilha", "volTrap", "volReg", "volFunk", "volHouse", "volLofi"]) if (o[k] !== undefined) dados[k] = o[k];
     for (const k of ["diario", "bonus", "dPago"]) if ((o[k] || "") > dados[k]) dados[k] = o[k];
     if (o.dia && o.dia.d > dados.dia.d) dados.dia = o.dia;
     else if (o.dia && o.dia.d === dados.dia.d) dados.dia = { d: o.dia.d, p: dados.dia.p.map((n, i) => Math.max(n, o.dia.p[i])), r: dados.dia.r.map((b, i) => b || o.dia.r[i]) };
@@ -1347,21 +1412,28 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (o) aplicar(o);
     $("msgCodigo").textContent = o ? "Progresso importado." : "Código inválido. Nada foi alterado.";
   };
-  $("jogar").onclick = () => { faseAtual = null; comecar(); }; $("denovo").onclick = reiniciar; $("continuar").onclick = continuar;
+  $("jogar").onclick = () => { especial = null; faseAtual = null; comecar(); };
+  $("curto").onclick = () => { especial = "curto"; faseAtual = null; comecar(); };
+  $("duelo").onclick = () => { especial = "duelo"; duelo = null; faseAtual = null; comecar(); }; $("denovo").onclick = reiniciar; $("continuar").onclick = continuar;
 
   cv.addEventListener("pointerdown", e => {
     e.preventDefault();
     if (modo === "fim") { toqueLivre(); return; }
     if (modo !== "jogo" || joy) return;
-    joy = { id: e.pointerId, ax: e.clientX, ay: e.clientY, x: e.clientX, y: e.clientY };
+    const fixo = dados.controle === "canto";
+    joy = { id: e.pointerId, ax: fixo ? W/2 : e.clientX, ay: fixo ? H - 110 : e.clientY, x: e.clientX, y: e.clientY };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   });
-  const RJOY = 50;
+  const raio = () => ({ alta: 32, media: 48, baixa: 70 })[dados.sens];
+  function pintarPrefs() { for (const g of document.querySelectorAll("[data-pref]")) for (const b of g.children) b.setAttribute("aria-pressed", dados[g.dataset.pref] === b.dataset.v); }
+  for (const g of document.querySelectorAll("[data-pref]")) for (const b of g.children) b.onclick = () => { dados[g.dataset.pref] = b.dataset.v; gravar(); pintarPrefs(); };
+  pintarPrefs();
   cv.addEventListener("pointermove", e => {
     if (!joy || e.pointerId !== joy.id) return;
     joy.x = e.clientX; joy.y = e.clientY;
     const dx = joy.x - joy.ax, dy = joy.y - joy.ay, d = Math.hypot(dx, dy);
-    if (d > RJOY) { joy.ax += dx*(1 - RJOY/d); joy.ay += dy*(1 - RJOY/d); }  // base acompanha o dedo
+    const R = raio();
+    if (dados.controle === "segue" && d > R) { joy.ax += dx*(1 - R/d); joy.ay += dy*(1 - R/d); }  // só neste modo a base vai junto
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
@@ -1395,7 +1467,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     let dx = 0, dy = 0;
     for (const k of teclas) { dx += MOVE[k][0]; dy += MOVE[k][1]; }
     if (!dx && !dy && joy) {
-      dx = (joy.x - joy.ax)/RJOY; dy = (joy.y - joy.ay)/RJOY;
+      dx = (joy.x - joy.ax)/raio(); dy = (joy.y - joy.ay)/raio();
       if (Math.hypot(dx, dy) < .12) dx = dy = 0;
     }
     return deitado ? [-dy, dx] : [dx, dy];   // direções da tela -> arena girada
@@ -1427,15 +1499,15 @@ if (typeof module !== "undefined") module.exports = Eco;
 
     /* placar */
     g.fillStyle = "#eaf6ff"; g.font = "22px Lilita, system-ui, sans-serif"; g.textBaseline = "middle"; g.textAlign = "left";
-    const placar = "◆ " + (s.fase ? s.cristais + "/" + s.fase.meta : s.pontos);
-    const jogando = ["jogo","pausa","fim"].includes(document.body.dataset.tela);
+    const placar = s.duelo ? "J" + (duelo && s.fim !== "turno" ? duelo.turno % 2 + 1 : "") + " ◆ " + s.cristais + " · " + Math.max(0, Math.ceil(20 - s.t)) + " s" : "◆ " + (s.fase ? s.cristais + "/" + s.fase.meta : s.pontos);
+    const jogando = ["jogo","pausa","fim"].includes(document.body.dataset.tela) && !(s.duelo && modo === "fim");
     if (jogando) g.fillText(placar, 14, hudY);
     const px = Math.max(96, 14 + g.measureText(placar).width + 16);
-    for (let i = 0; jogando && i < s.d.MAX_ECOS; i++) { circulo(px + i*11, hudY, 4); g.fillStyle = i < s.ecos.length ? "#c579ff" : "#252a52"; g.fill(); }
+    for (let i = 0; jogando && !s.duelo && i < s.d.MAX_ECOS; i++) { circulo(px + i*11, hudY, 4); g.fillStyle = i < s.ecos.length ? "#c579ff" : "#252a52"; g.fill(); }
 
     if (jogando && s.fase) { g.font = "14px Fredoka, system-ui, sans-serif"; g.fillStyle = "#c5d0ee"; g.fillText(Math.floor(s.t) + " s", px + s.d.MAX_ECOS*11 + 6, hudY); }
 
-    const morto = modo === "fim" && s.fim !== "vitoria", desde = morto ? performance.now() - fimEm : 0;
+    const morto = modo === "fim" && s.fim !== "vitoria" && s.fim !== "turno", desde = morto ? performance.now() - fimEm : 0;
     const t = tremor > 0 && !calmo.matches && !(morto && desde < 500) ? tremor*14 : 0;
     g.save();
     g.translate(ox + (Math.random() - .5)*t, oy + (Math.random() - .5)*t);
@@ -1494,9 +1566,9 @@ if (typeof module !== "undefined") module.exports = Eco;
 
     /* previsão: onde cada eco estará em 0,2 a 0,8 s */
     for (const e of s.ecos) {
-      if (!e.visivel || Math.hypot(e.x - s.x, e.y - s.y) > 220) continue;
+      if (!e.visivel || (!s.curto && Math.hypot(e.x - s.x, e.y - s.y) > 220)) continue;
       for (let k = 1; k <= 3; k++) {
-        const p = Eco.posEm(s.hist, s.t - e.atraso + .2*k);
+        const p = e.trilha ? Eco.posEm(e.trilha, s.t + .2*k) : Eco.posEm(s.hist, s.t - e.atraso + .2*k);
         g.globalAlpha = .5 - (k - 1)*.18; g.fillStyle = "#f0b8ff"; circulo(p.x, p.y, 7); g.fill();
       }
     }
@@ -1511,7 +1583,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       circulo(e.x, e.y, C.RE);
       if (!avisando) { g.fillStyle = "#8e3fe0"; g.fill(); }
       g.strokeStyle = "#f0b8ff"; g.lineWidth = 3; g.setLineDash(avisando ? [5,5] : []); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(e.x, e.y); if (deitado) g.rotate(Math.PI/2); g.fillText(i + 1, 0, 1); g.restore();
+      g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(e.x, e.y); if (deitado) g.rotate(Math.PI/2); g.fillText(e.dono ? "J" + e.dono : Math.round(e.atraso/s.d.ATRASO), 0, 1); g.restore();
       g.globalAlpha = 1;
     });
 
@@ -1554,7 +1626,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (morto && s.assassino) {
       const e = s.assassino, fimT = s.t - e.atraso;
       g.strokeStyle = "#ff4d7d"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath();
-      for (let k = 0; k <= 45; k++) { const p = Eco.posEm(s.hist, fimT - 1.5 + k/30); k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+      for (let k = 0; k <= 45; k++) { const p = Eco.posEm(e.trilha || s.hist, fimT - 1.5 + k/30); k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
       g.stroke(); g.lineCap = "butt";
       if (aceso) { circulo(e.x, e.y, C.RE + 6); g.fillStyle = "#ff4d7d"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 4; g.stroke(); }
     } else if (morto && s.golpe) {
@@ -1596,9 +1668,12 @@ if (typeof module !== "undefined") module.exports = Eco;
       g.strokeText(s.fase.dica, W/2, y, W - 24); g.fillText(s.fase.dica, W/2, y, W - 24);
     }
 
+    if (jogando && modo === "jogo" && s.t < 4 && (s.curto || s.duelo)) { g.font = "15px Fredoka, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "#ffd166"; g.fillText(s.curto ? "Faça um eco bater no outro!" : "Jogador " + (duelo.turno % 2 + 1) + ": sobreviva 20 s", W/2, hudY + 56, W - 20); g.textAlign = "left"; }
+    if (!joy && modo === "jogo" && dados.controle === "canto") { g.strokeStyle = "rgba(190,215,255,.3)"; g.lineWidth = 2; circulo(W/2, H - 110, raio()); g.stroke(); }
     if (joy) {
-      g.strokeStyle = "rgba(190,215,255,.45)"; g.lineWidth = 2; circulo(joy.ax, joy.ay, RJOY); g.stroke();
-      g.fillStyle = "rgba(190,215,255,.5)"; circulo(joy.x, joy.y, 20); g.fill();
+      g.strokeStyle = "rgba(190,215,255,.45)"; g.lineWidth = 2; circulo(joy.ax, joy.ay, raio()); g.stroke();
+      const kx = joy.x - joy.ax, ky = joy.y - joy.ay, m = Math.min(1, raio()/(Math.hypot(kx, ky) || 1));
+      g.fillStyle = "rgba(190,215,255,.5)"; circulo(joy.ax + kx*m, joy.ay + ky*m, 20); g.fill();
     }
   }
 
@@ -1619,10 +1694,11 @@ if (typeof module !== "undefined") module.exports = Eco;
       Eco.avancar(s, dx, dy, dt);
       rastro.push({ x: s.x, y: s.y }); if (rastro.length > 28) rastro.shift();
       for (const ev of s.eventos.splice(0)) {
-        if (ev.tipo === "coleta") { ganhar(1); progredir("cristais", 1); faiscas(ev.x, ev.y, "#54f5c0", 40, 320); onda(ev.x, ev.y, "#54f5c0", 110, .45); tremor = Math.max(tremor, .2); const f = 660 * 2**([0,2,4,7,9][(s.cristais - 1) % 5]/12); tom(f, f, .15, "triangle"); }
+        if (ev.tipo === "coleta") { if (!s.duelo) { ganhar(1); progredir("cristais", 1); } faiscas(ev.x, ev.y, "#54f5c0", 40, 320); onda(ev.x, ev.y, "#54f5c0", 110, .45); tremor = Math.max(tremor, .2); const f = 660 * 2**([0,2,4,7,9][(s.cristais - 1) % 5]/12); tom(f, f, .15, "triangle"); }
         else if (ev.tipo === "raspao") { progredir("raspoes", 1); textos.push({ x: ev.x, y: ev.y, txt: "+5 x" + ev.mult, vida: .6 }); tom(900, 1400, .08); }
+        else if (ev.tipo === "curto") { faiscas(ev.x, ev.y, "#ffd166", 80, 380); onda(ev.x, ev.y, "#ffd166", 200, .6); tremor = Math.max(tremor, .35); textos.push({ x: ev.x, y: ev.y, txt: "CURTO! +50", vida: .6 }); tom(1200, 200, .25, "square", .08); }
         else if (ev.tipo === "alerta") { onda(ev.x, ev.y, "#ffd166", 70, .5); tom(520, 260, .18, "square", .03); }
-        else if (ev.tipo === "surge") { faiscas(ev.x, ev.y, "#c579ff", 20, 160); tom(330, 110, .4); if (s.ecos.length === 1) dicaAte = s.t + 2; }
+        else if (ev.tipo === "surge") { faiscas(ev.x, ev.y, "#c579ff", 20, 160); tom(330, 110, .4); if (s.ecos.length === 1 && !s.duelo) dicaAte = s.t + 2; }
         else faiscas(ev.x, ev.y, "#ffd166", 14, 100);
       }
       if (s.parado > s.d.T_ALERTA && s.t >= pulsoEm) { tom(90, 90, .2, "sine", .3); pulsoEm = s.t + .4; }
