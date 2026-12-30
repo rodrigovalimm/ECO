@@ -198,6 +198,16 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #recFim.novo{display:inline-block;margin:4px 0;padding:3px 14px;background:var(--sol);color:var(--tinta);border-radius:99px;font-size:15px;text-shadow:none}
 #ajustes h3{margin:18px 0 8px}
 #ajustes .difs{margin-bottom:6px}
+.campo{display:block;width:100%;max-width:320px;margin:10px auto;padding:12px 14px;border:3px solid var(--tinta);border-radius:14px;background:var(--tinta);color:#fff;font-size:16px;-webkit-user-select:text;user-select:text}
+#escolha{background:rgba(20,14,54,.94)}
+#cartas{display:flex;flex-direction:column;gap:12px;max-width:320px;margin:0 auto}
+#cartas button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;margin:0;padding:14px 16px;font-size:22px}
+#cartas button small{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:13px!important}
+#cartas button em{font-style:normal;background:var(--sol);color:var(--tinta);border-radius:99px;padding:3px 10px;font-size:15px;white-space:nowrap}
+#comecarDuelo,#criarDesafio{background:var(--sol);color:var(--tinta);font-size:22px}
+#tabela{list-style:none;padding:0;max-width:320px;margin:0 auto}
+#tabela li{display:flex;justify-content:space-between;background:var(--placa);border:3px solid var(--tinta);border-radius:12px;padding:8px 12px;margin-top:8px}
+#dueloCfg h2,#amigos h2{margin-top:0}
 </style>
 </head>
 <body data-tela="inicio">
@@ -222,6 +232,30 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
     <button type="button" id="abrirColecao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.2 6.8 1-4.9 4.8 1.2 6.8L12 17.6l-6.1 3.2 1.2-6.8L2.200 9.200l6.800-1z"/></svg><span>Coleção</span></button>
   </nav>
 </div>
+<div class="tela" id="escolha" hidden><div class="cartao">
+  <h2>Próximo eco</h2>
+  <div id="cartas"></div>
+  <button type="button" class="sec voltar">Sair</button>
+</div></div>
+<div class="tela" id="dueloCfg" hidden><div class="cartao">
+  <h2>Passa o eco</h2>
+  <input class="campo" id="nomeA" maxlength="10" placeholder="Nome do jogador 1" aria-label="Nome do jogador 1">
+  <input class="campo" id="nomeB" maxlength="10" placeholder="Nome do jogador 2" aria-label="Nome do jogador 2">
+  <p class="dica">15 segundos por vez · 3 vidas</p>
+  <button type="button" id="comecarDuelo">Começar</button>
+  <button type="button" class="sec voltar">Voltar</button>
+</div></div>
+<div class="tela" id="amigos" hidden><div class="cartao">
+  <h2>Com amigos</h2>
+  <input class="campo" id="meuNome" maxlength="12" placeholder="Seu nome" aria-label="Seu nome">
+  <button type="button" id="criarDesafio">Criar desafio</button>
+  <textarea class="campo" id="codigoAmigo" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Cole o código do amigo" aria-label="Código do amigo"></textarea>
+  <button type="button" class="sec" id="abrirCodigo">Jogar código</button>
+  <p id="msgAmigo" role="status"></p>
+  <h3>Placar de amigos</h3>
+  <ul id="tabela"></ul>
+  <button type="button" class="sec voltar">Voltar</button>
+</div></div>
 <div class="tela" id="telaMissoes" hidden><div class="cartao">
   <h2>Missões de hoje</h2>
   <ul id="missoes" aria-label="Missões diárias"></ul>
@@ -257,11 +291,13 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <p id="regra"></p>
   <p id="recInicio"></p>
   <div class="principal"><button type="button" id="aventura">Aventura</button><button type="button" id="jogar">Infinito</button></div>
+  <div class="principal"><button type="button" class="sec" id="mutacao">Mutação</button><button type="button" class="sec" id="amigosBtn">Com amigos</button></div>
   <div class="principal"><button type="button" class="sec" id="curto">Curto-circuito</button><button type="button" class="sec" id="duelo">Passa o eco (2P)</button></div>
   <details><summary>Como jogar</summary>
     <p>Colete cristais. A cada 5, um <b>eco</b> passa a refazer o seu caminho. Não toque nele — e não fique parado. Passar raspando dá bônus (uma vez por eco a cada cristal).</p>
+    <p><b>Mutação:</b> a cada 4 cristais você escolhe o próximo eco. Quanto pior, mais pontos.</p>
     <p><b>Curto-circuito:</b> faça um eco bater no outro para destruir os dois (+50).</p>
-    <p><b>Passa o eco:</b> turnos de 20 s no mesmo celular. Cada um enfrenta os rastros dos turnos anteriores. Quem morrer perde.</p>
+    <p><b>Passa o eco:</b> turnos de 15 s no mesmo celular, 3 vidas cada. Os rastros dos turnos viram ecos.</p>
     <p><small>Arraste em qualquer lugar ou use WASD / setas. Esc pausa.</small></p>
   </details>
   <button type="button" class="sec voltar">Voltar</button>
@@ -559,7 +595,7 @@ const Eco = (() => {
     if (s.y !== y) s.vy = 0;
     s.hist.push({ t: s.t, x: s.x, y: s.y });
     const corte = s.t - s.d.ATRASO*s.d.MAX_ECOS - 2.5;   // inclui o rastro da morte
-    while (!s.duelo && s.hist.length > 2 && s.hist[1].t < corte) s.hist.shift();
+    while (!s.duelo && !s.guarda && s.hist.length > 2 && s.hist[1].t < corte) s.hist.shift();
 
     /* anti-imobilidade: permanecer na mesma região abre uma fenda */
     if (Math.hypot(s.x - s.ancora.x, s.y - s.ancora.y) > C.RAIO_PARADO) s.ancora = { x: s.x, y: s.y, t: s.t };
@@ -570,13 +606,15 @@ const Eco = (() => {
     for (const e of s.ecos) {
       if (s.t < e.atraso) continue;               // ainda não há passado para repetir
       const p = e.trilha ? posEm(e.trilha, s.t) : posEm(s.hist, s.t - e.atraso);   // trilha: turno de outro jogador
-      e.x = p.x; e.y = p.y;
+      e.x = e.espelho ? C.L - p.x : p.x; e.y = p.y;
+      const r = e.r || C.RE, folga = r - C.RE;
       if (!e.visivel) { e.visivel = true; e.aviso = C.AVISO; s.eventos.push({ tipo: "surge", x: e.x, y: e.y }); }
       else if (e.aviso > 0) e.aviso -= dt;
+      if (e.pisca && e.aviso <= 0 && (s.t + e.atraso) % 3 > 2) { e.armado = false; continue; }   // apagado; só rearma longe do jogador
       const d = Math.hypot(e.x - s.x, e.y - s.y);
-      if (!e.armado) { if (e.aviso <= 0 && d >= C.RJ + C.RE + 4) e.armado = true; }   // nunca arma em cima do jogador
-      else if (d < C.MORTE) { s.fim = "eco"; s.assassino = e; return; }
-      else if (d > C.LONGE) {
+      if (!e.armado) { if (e.aviso <= 0 && d >= C.RJ + r + 4) e.armado = true; }   // nunca arma em cima do jogador
+      else if (d < C.MORTE + folga) { s.fim = "eco"; s.assassino = e; return; }
+      else if (d > C.LONGE + folga) {
         if (e.perto && !e.raspado) {
           e.raspado = true;
           s.combo = Math.min(5, s.combo + 1); s.comboAte = s.t + C.T_COMBO;
@@ -584,7 +622,7 @@ const Eco = (() => {
           s.eventos.push({ tipo: "raspao", x: s.x, y: s.y, mult: s.combo });
         }
         e.perto = false; e.livre = true;          // só conta passagem vinda de longe
-      } else if (d < C.PERTO && e.livre) e.perto = true;
+      } else if (d < C.PERTO + folga && e.livre) e.perto = true;
     }
 
     if (s.curto) curtoCircuito(s);
@@ -593,10 +631,11 @@ const Eco = (() => {
 
     const c = s.cristal;
     if (Math.hypot(c.x - s.x, c.y - s.y) < C.RJ + C.RC) {
-      s.cristais++; s.pontos += 10;
+      s.cristais++; s.pontos += 10*(1 + (s.bonus || 0));
       for (const e of s.ecos) e.raspado = false;
       s.eventos.push({ tipo: "coleta", x: c.x, y: c.y });
       if (s.ecos.length >= s.d.MAX_ECOS) s.extra++;
+      else if (s.cristais % s.por === 0 && s.mutacao) { s.pendente = true; s.eventos.push({ tipo: "escolha" }); }
       else if (s.cristais % s.por === 0)
         { let k = 1; while (s.ecos.some(e => e.atraso === s.d.ATRASO*k)) k++;   // menor vaga livre
         s.ecos.push({ atraso: s.d.ATRASO*k, x: 0, y: 0, visivel: false, aviso: C.AVISO }); }
@@ -619,11 +658,21 @@ const Eco = (() => {
       return;
     }
   }
+  /* Mutação: o jogador escolhe como será o próximo eco */
+  const MUTACOES = { comum: ["Comum", "Um eco normal.", 0, ""], gigante: ["Gigante", "Bem maior.", 1, "G"],
+    espelho: ["Espelho", "Repete você do outro lado.", 1, "↔"], pisca: ["Fantasma", "Apaga e acende.", 1, "?"],
+    colado: ["Apressado", "Vem mais colado em você.", 2, "»"] };
+  function mutar(s, tipo) {
+    const base = tipo === "colado" ? -1.5 : 0;
+    let k = 1; while (s.ecos.some(e => Math.abs(e.atraso - (s.d.ATRASO*k + base)) < .1)) k++;
+    s.ecos.push({ atraso: s.d.ATRASO*k + base, r: tipo === "gigante" ? 31 : C.RE, espelho: tipo === "espelho", pisca: tipo === "pisca", marca: MUTACOES[tipo][3], x: 0, y: 0, visivel: false, aviso: C.AVISO });
+    s.bonus = (s.bonus || 0) + MUTACOES[tipo][2]; s.pendente = false;
+  }
   function avancar(s, dx, dy, dt) {
     let r = Math.min(Math.max(dt, 0), C.DT_MAX);
-    while (r > 1e-9 && !s.fim) { const h = Math.min(C.PASSO, r); passo(s, dx, dy, h); r -= h; }
+    while (r > 1e-9 && !s.fim && !s.pendente) { const h = Math.min(C.PASSO, r); passo(s, dx, dy, h); r -= h; }
   }
-  return { sortear, CHANCES, GARANTIA, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
+  return { MUTACOES, mutar, sortear, CHANCES, GARANTIA, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
 })();
 if (typeof module !== "undefined") module.exports = Eco;
 </script>
@@ -942,33 +991,114 @@ if (typeof module !== "undefined") module.exports = Eco;
   const liberada = i => i === 0 || estr[i - 1] > 0;
   const marcas = n => "★".repeat(n) + "☆".repeat(3 - n);
   let diario = false, especial = null, duelo = null;
-  const novoDuelo = () => ({ turno: 0, trilhas: [], placar: [0, 0], fim: false });
+  const COR_J = ["#1fb5d8", "#ff8a3d"];
+  let nomesDuelo = ["J1", "J2"], amigo = null;
+  const novoDuelo = () => ({ turno: 0, trilhas: [], placar: [0, 0], vidas: [3, 3], fim: false });
+  const vez = () => duelo.turno % 2;
+  const chaveMut = () => "eco.mut." + dif;
   const chaveCurto = () => "eco.curto." + dif + "." + mapa;
   const lerCurto = () => { try { return parseInt(localStorage.getItem(chaveCurto()), 10) || 0; } catch (_) { return 0; } };
   function salvarCurto(p) { if (p <= lerCurto()) return false; try { localStorage.setItem(chaveCurto(), String(p)); } catch (_) {} return true; }
   function nova() {
+    if (especial === "amigo") { const n = Eco.desafio(amigo.seed); n.diario = undefined; n.guarda = true; n.amigo = true; n.fase = { ...n.fase, dica: amigo.rival ? "Vença o tempo de " + amigo.rival.n : "Pegue os 15 cristais o mais rápido que puder" }; return n; }
+    if (especial === "mutacao") { const n = Eco.novo(Math.random, dif, mapa); n.mutacao = true; n.por = 4; return n; }
     if (diario) return Eco.desafio(hoje());
     if (especial === "curto") { const n = Eco.novo(Math.random, dif, mapa); n.curto = true; n.por = 2; return n; }
     if (especial === "duelo") {
       const n = Eco.novo(Math.random, "normal", "aberto");
-      n.duelo = true; n.por = Infinity; n.limite = 20;
+      n.duelo = true; n.por = Infinity; n.limite = 15;
       n.ecos = duelo.trilhas.slice(-5).map(t => ({ atraso: 0, trilha: t.h, dono: t.dono, x: 0, y: 0, visivel: false, aviso: Eco.C.AVISO }));
       return n;
     }
     return Eco.novo(Math.random, dif, mapa, faseAtual);
   }
   function terminarDuelo() {
-    const j = duelo.turno % 2, pl = duelo.placar;
-    pl[j] += s.cristais;
-    const placar = "J1 " + pl[0] + "  x  " + pl[1] + " J2";
-    if (s.fim === "turno") {
-      duelo.trilhas.push({ h: s.hist.slice(), dono: j + 1 }); duelo.turno++;
-      $("causa").textContent = "Passe o celular"; $("pontos").textContent = "Jogador " + (2 - j); $("denovo").textContent = "Começar";
+    const j = vez(), o = 1 - j, morreu = s.fim !== "turno";
+    duelo.placar[j] += s.cristais;
+    if (morreu) { duelo.vidas[j]--; explodir(); }
+    duelo.trilhas.push({ h: s.hist.slice(), dono: j + 1 });
+    const placar = [0, 1].map(i => nomesDuelo[i] + " " + "♥".repeat(duelo.vidas[i]) + " ◆" + duelo.placar[i]).join("   ");
+    if (duelo.vidas[j] <= 0) {
+      duelo.fim = true;
+      $("causa").textContent = nomesDuelo[j] + " ficou sem vidas"; $("pontos").textContent = nomesDuelo[o] + " venceu"; $("denovo").textContent = "Revanche";
     } else {
-      duelo.fim = true; explodir();
-      $("causa").textContent = "Jogador " + (j + 1) + " caiu"; $("pontos").textContent = "Vitória do J" + (2 - j); $("denovo").textContent = "Revanche";
+      duelo.turno++;
+      $("causa").textContent = morreu ? nomesDuelo[j] + " perdeu uma vida" : "Passe o celular"; $("pontos").textContent = "Vez de " + nomesDuelo[o]; $("denovo").textContent = "Começar";
     }
     $("unid").textContent = placar; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
+  }
+  /* ---- amigos: desafio por código, sem servidor ---- */
+  const AM = "eco.amigos", SEMENTE = /^a[a-z0-9]{6,10}$/;
+  let social = { nome: "", tabela: {}, meus: {}, contados: [] };
+  try { const v = JSON.parse(localStorage.getItem(AM)); if (v && typeof v === "object") social = { nome: String(v.nome || "").slice(0, 12), tabela: v.tabela || {}, meus: v.meus || {}, contados: Array.isArray(v.contados) ? v.contados : [] }; } catch (_) {}
+  const salvarSocial = () => { try { localStorage.setItem(AM, JSON.stringify(social)); } catch (_) {} };
+  const valor = r => r.c >= 15 ? 100000 - r.t : r.c;
+  const fmt = r => r.c >= 15 ? (r.t/10).toFixed(1).replace(".", ",") + " s" : r.c + "/15";
+  function registrar(seed, rival, meu) {
+    const nome = rival.n, id = seed + "|" + nome, dif = valor(meu) - valor(rival);
+    if (!social.contados.includes(id)) {
+      const t = Object.hasOwn(social.tabela, "@" + nome) ? social.tabela["@" + nome] : (social.tabela["@" + nome] = { v: 0, d: 0, e: 0 });
+      t[dif > 0 ? "v" : dif < 0 ? "d" : "e"]++; social.contados = [...social.contados, id].slice(-100); salvarSocial();
+    }
+    return (dif > 0 ? "Você venceu " : dif < 0 ? "Você perdeu para " : "Empate com ") + nome + " (" + fmt(meu) + " x " + fmt(rival) + ")";
+  }
+  function codigoDe(seed) {
+    const m = social.meus[seed]; if (!m) return "";
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify({ n: social.nome || "Amigo", s: seed, t: m.t, c: m.c, p: m.p }))));
+    return "ECOA." + b + "." + soma(b);
+  }
+  function lerDesafio(texto) {
+    try {
+      const m = /ECOA\.([A-Za-z0-9+\/=]+)\.([0-9a-z]+)/.exec(texto.replace(/\s+/g, ""));
+      if (!m || m[1].length > 7800 || soma(m[1]) !== m[2]) return null;
+      const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+      if (typeof o.n !== "string" || !o.n.trim() || !SEMENTE.test(o.s) || !inteiro(o.t, 36000) || !inteiro(o.c, 15) || typeof o.p !== "string" || o.p.length > 3400) return null;
+      const bytes = atob(o.p), h = [];
+      for (let i = 0; i + 1 < bytes.length; i += 2) h.push({ t: i/20, x: bytes.charCodeAt(i)*4, y: bytes.charCodeAt(i + 1)*5 });
+      return { n: o.n.trim().slice(0, 12), s: o.s, t: o.t, c: o.c, h };
+    } catch (_) { return null; }
+  }
+  function pintarAmigos() {
+    $("meuNome").value = social.nome; const ul = $("tabela"); ul.textContent = "";
+    const linhas = Object.entries(social.tabela).sort((a, b) => b[1].v - a[1].v);
+    for (const [k, r] of linhas) { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = k.slice(1); b.textContent = (+r.v || 0) + " V · " + (+r.d || 0) + " D" + (+r.e ? " · " + +r.e + " E" : ""); li.append(a, b); ul.append(li); }
+    if (!linhas.length) { const li = document.createElement("li"); li.textContent = "Ninguém ainda. Mande um desafio!"; ul.append(li); }
+  }
+  const nomear = () => { social.nome = $("meuNome").value.trim().slice(0, 12); salvarSocial(); return social.nome; };
+  function terminarAmigo() {
+    const seed = amigo.seed, hist = s.hist, pts = [];
+    for (let i = 0; i <= Math.min(1199, Math.floor(s.t*10)); i++) { const p = Eco.posEm(hist, i/10); pts.push(Math.round(p.x/4), Math.round(p.y/5)); }
+    const primeira = !Object.hasOwn(social.meus, seed);
+    if (primeira) {
+      social.meus[seed] = { t: Math.round(s.t*10), c: s.cristais, p: btoa(String.fromCharCode(...pts)) };
+      for (const k of Object.keys(social.meus).slice(0, -12)) delete social.meus[k];
+      salvarSocial();
+    }
+    if (s.fim === "vitoria") explodir(); else explodir();
+    const meu = { t: Math.round(s.t*10), c: s.cristais };
+    $("causa").textContent = !primeira ? "Treino: vale a primeira tentativa" : amigo.rival ? registrar(seed, amigo.rival, social.meus[seed]) : "Agora mande pro seu amigo";
+    $("pontos").textContent = fmt(meu); $("unid").textContent = "seu resultado"; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
+    $("copiarFim").hidden = false; $("copiarFim").textContent = amigo.rival ? "Copiar resposta" : "Copiar desafio";
+  }
+  function copiarCodigo() {
+    const txt = codigoDe(amigo.seed), msg = $("copiaMsg");
+    const c = document.createElement("textarea"); c.value = txt; c.className = "campo";
+    const manual = () => { document.body.append(c); c.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} c.remove();
+      msg.textContent = ok ? "Copiado! Cole no WhatsApp." : "Não consegui copiar."; };
+    try { navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Copiado! Cole no WhatsApp."; }, manual); } catch (_) { manual(); }
+  }
+  /* ---- Mutação: cartas ---- */
+  function abrirEscolha() {
+    modo = "escolha"; teclas.clear(); soltar();
+    const tipos = Object.keys(Eco.MUTACOES).sort(() => Math.random() - .5).slice(0, 3), alvo = $("cartas"), desde = performance.now();
+    alvo.textContent = "";
+    for (const k of tipos) {
+      const [nome, texto, mais] = Eco.MUTACOES[k], b = document.createElement("button"), d = document.createElement("span"), sm = document.createElement("small"), em = document.createElement("em");
+      b.type = "button"; d.textContent = nome; sm.textContent = texto; d.append(sm); em.textContent = mais ? "+" + mais*10 + " por ◆" : "sem bônus"; b.append(d, em);
+      b.onclick = () => { if (performance.now() - desde < 350) return; Eco.mutar(s, k); continuar(); };
+      alvo.append(b);
+    }
+    mostrar("escolha");
   }
   function limpar() { parts = []; rastro = []; ondas = []; textos = []; dicaAte = 0; pulsoEm = 0; tremor = 0; soltar(); teclas.clear(); }
   function cartaoGrade(lista, cor, html, livre, acao) {
@@ -1214,9 +1344,10 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function soltar() { joy = null; }
 
-  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
+  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
   function comecar() {
     ligarAudio();
+    $("copiarFim").textContent = "Copiar resultado";
     if (especial === "duelo" && (!duelo || duelo.fim)) duelo = novoDuelo();
     if (!diario && !especial) dados.ultimo = faseAtual === null ? "infinito" : "aventura"; gravar(); $("copiaMsg").textContent = "";
     limpar(); s = nova(); s.moedas = 0;
@@ -1228,11 +1359,14 @@ if (typeof module !== "undefined") module.exports = Eco;
     modo = "fim"; fimEm = performance.now(); soltar();
     if (especial === "duelo") { $("proxima").hidden = true; $("copiarFim").hidden = true; $("pontos").className = "pontos"; return terminarDuelo(); }
     progredir("partidas", 1);
+    if (especial === "amigo") { $("proxima").hidden = true; $("pontos").className = "pontos"; return terminarAmigo(); }
     $("copiarFim").hidden = !s.diario;
     $("denovo").textContent = "Repetir";
     if (s.diario) { $("proxima").hidden = true; $("pontos").className = "pontos"; return terminarDia(); }
-    if (especial === "curto") {
-      const rec = salvarCurto(s.pontos);
+    if (especial === "curto" || especial === "mutacao") {
+      let rec;
+      if (especial === "curto") rec = salvarCurto(s.pontos);
+      else { let ant = 0; try { ant = +localStorage.getItem(chaveMut()) || 0; if (s.pontos > ant) localStorage.setItem(chaveMut(), s.pontos); } catch (_) {} rec = s.pontos > ant; }
       $("proxima").hidden = true; $("pontos").className = "pontos"; $("causa").textContent = CAUSAS[s.fim]; $("pontos").textContent = s.pontos; $("unid").textContent = "pontos";
       $("recFim").textContent = rec ? "Novo recorde" : ""; $("recFim").className = rec ? "novo" : "";
       explodir(); return pintarMoedas(0, 0);
@@ -1303,7 +1437,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     try { navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Resultado copiado."; }, manual); } catch (_) { manual(); }
   }
   $("copiarDia").onclick = () => copiarResultado("diaInfo");
-  $("copiarFim").onclick = () => copiarResultado("copiaMsg");
+  $("copiarFim").onclick = () => especial === "amigo" ? copiarCodigo() : copiarResultado("copiaMsg");
   $("desafio").onclick = () => { especial = null; diario = true; faseAtual = null; comecar(); };
   function terminarFase() {
     const venceu = s.fim === "vitoria", f = s.fase;
@@ -1413,8 +1547,21 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("msgCodigo").textContent = o ? "Progresso importado." : "Código inválido. Nada foi alterado.";
   };
   $("jogar").onclick = () => { especial = null; faseAtual = null; comecar(); };
+  $("mutacao").onclick = () => { especial = "mutacao"; faseAtual = null; comecar(); };
+  $("amigosBtn").onclick = () => { abrir("amigos"); $("msgAmigo").textContent = ""; $("codigoAmigo").value = ""; pintarAmigos(); };
+  $("meuNome").onchange = nomear;
+  $("criarDesafio").onclick = () => { if (!nomear()) { $("msgAmigo").textContent = "Escreva seu nome primeiro."; return; }
+    especial = "amigo"; faseAtual = null; amigo = { seed: "a" + Math.random().toString(36).slice(2, 10).padEnd(8, "0"), rival: null }; comecar(); };
+  $("abrirCodigo").onclick = () => {
+    const d = lerDesafio($("codigoAmigo").value), msg = $("msgAmigo");
+    if (!nomear()) { msg.textContent = "Escreva seu nome primeiro."; return; }
+    if (!d) { msg.textContent = "Código inválido ou incompleto."; return; }
+    if (Object.hasOwn(social.meus, d.s)) { msg.textContent = d.n === social.nome ? "Esse é o seu próprio desafio." : registrar(d.s, d, social.meus[d.s]); pintarAmigos(); return; }
+    especial = "amigo"; faseAtual = null; amigo = { seed: d.s, rival: d }; comecar();
+  };
+  $("comecarDuelo").onclick = () => { nomesDuelo = ["nomeA", "nomeB"].map((id, i) => $(id).value.trim().slice(0, 10) || "J" + (i + 1)); especial = "duelo"; duelo = null; faseAtual = null; comecar(); };
   $("curto").onclick = () => { especial = "curto"; faseAtual = null; comecar(); };
-  $("duelo").onclick = () => { especial = "duelo"; duelo = null; faseAtual = null; comecar(); }; $("denovo").onclick = reiniciar; $("continuar").onclick = continuar;
+  $("duelo").onclick = () => abrir("dueloCfg"); $("denovo").onclick = reiniciar; $("continuar").onclick = continuar;
 
   cv.addEventListener("pointerdown", e => {
     e.preventDefault();
@@ -1437,7 +1584,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
-  document.addEventListener("contextmenu", e => { if (e.target.id !== "codigo") e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!["codigo","codigoAmigo","nomeA","nomeB","meuNome"].includes(e.target.id)) e.preventDefault(); });
 
   const MOVE = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] };
   addEventListener("keydown", e => {
@@ -1451,7 +1598,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       else if (modo === "pausa") continuar();
     }
     if (e.code === "Escape") {
-      if (modo === "jogo") pausar(); else if (modo === "pausa") continuar(); else if (modo === "mundos") abrir("modos"); else if (["modos","colecao","ajustes","roleta"].includes(modo)) irMenu(); else if (modo === "fases") verMundos();
+      if (modo === "jogo") pausar(); else if (modo === "pausa") continuar(); else if (modo === "mundos") abrir("modos"); else if (["modos","colecao","ajustes","roleta","amigos","dueloCfg"].includes(modo)) irMenu(); else if (modo === "fases") verMundos();
     }
   });
   addEventListener("keyup", e => teclas.delete(e.code));
@@ -1499,7 +1646,7 @@ if (typeof module !== "undefined") module.exports = Eco;
 
     /* placar */
     g.fillStyle = "#eaf6ff"; g.font = "22px Lilita, system-ui, sans-serif"; g.textBaseline = "middle"; g.textAlign = "left";
-    const placar = s.duelo ? "J" + (duelo && s.fim !== "turno" ? duelo.turno % 2 + 1 : "") + " ◆ " + s.cristais + " · " + Math.max(0, Math.ceil(20 - s.t)) + " s" : "◆ " + (s.fase ? s.cristais + "/" + s.fase.meta : s.pontos);
+    const placar = s.duelo ? (duelo ? nomesDuelo[vez()] + " " + "♥".repeat(Math.max(0, duelo.vidas[vez()])) : "") + " ◆" + s.cristais + " " + Math.max(0, Math.ceil(15 - s.t)) + "s" : "◆ " + (s.fase ? s.cristais + "/" + s.fase.meta : s.pontos);
     const jogando = ["jogo","pausa","fim"].includes(document.body.dataset.tela) && !(s.duelo && modo === "fim");
     if (jogando) g.fillText(placar, 14, hudY);
     const px = Math.max(96, 14 + g.measureText(placar).width + 16);
@@ -1568,7 +1715,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     for (const e of s.ecos) {
       if (!e.visivel || (!s.curto && Math.hypot(e.x - s.x, e.y - s.y) > 220)) continue;
       for (let k = 1; k <= 3; k++) {
-        const p = e.trilha ? Eco.posEm(e.trilha, s.t + .2*k) : Eco.posEm(s.hist, s.t - e.atraso + .2*k);
+        const q = e.trilha ? Eco.posEm(e.trilha, s.t + .2*k) : Eco.posEm(s.hist, s.t - e.atraso + .2*k), p = e.espelho ? { x: C.L - q.x, y: q.y } : q;
         g.globalAlpha = .5 - (k - 1)*.18; g.fillStyle = "#f0b8ff"; circulo(p.x, p.y, 7); g.fill();
       }
     }
@@ -1580,10 +1727,10 @@ if (typeof module !== "undefined") module.exports = Eco;
       const avisando = !e.armado;
       g.globalAlpha = avisando ? (Math.floor(relogio*10) % 2 ? .15 : .55) : 1;
       if (!avisando) brilho(e.x, e.y, 34, "rgba(197,121,255,.5)");
-      circulo(e.x, e.y, C.RE);
-      if (!avisando) { g.fillStyle = "#8e3fe0"; g.fill(); }
+      circulo(e.x, e.y, e.r || C.RE);
+      if (!avisando) { g.fillStyle = e.dono ? COR_J[e.dono - 1] : "#8e3fe0"; g.fill(); }
       g.strokeStyle = "#f0b8ff"; g.lineWidth = 3; g.setLineDash(avisando ? [5,5] : []); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(e.x, e.y); if (deitado) g.rotate(Math.PI/2); g.fillText(e.dono ? "J" + e.dono : Math.round(e.atraso/s.d.ATRASO), 0, 1); g.restore();
+      g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(e.x, e.y); if (deitado) g.rotate(Math.PI/2); g.fillText(e.dono ? nomesDuelo[e.dono - 1].slice(0, 2) : e.marca || Math.round(e.atraso/s.d.ATRASO), 0, 1); g.restore();
       g.globalAlpha = 1;
     });
 
@@ -1619,6 +1766,11 @@ if (typeof module !== "undefined") module.exports = Eco;
     }
 
     /* jogador */
+    if (s.amigo && amigo.rival && s.t <= amigo.rival.h.length/10) {   // fantasma do amigo: não mata
+      const p = Eco.posEm(amigo.rival.h, s.t); g.globalAlpha = .55; circulo(p.x, p.y, C.RJ); g.fillStyle = "#ffc531"; g.fill(); g.globalAlpha = 1;
+      g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(p.x, p.y - 30); if (deitado) g.rotate(Math.PI/2); g.fillText(amigo.rival.n, 0, 0); g.restore();
+    }
+    if (s.duelo && duelo) { circulo(s.x, s.y, C.RJ + 9); g.strokeStyle = COR_J[vez()]; g.lineWidth = 5; g.stroke(); }
     brilho(s.x, s.y, 44, SKINS[skin][2] + "70");
     desenhaSkin(g, skin, s.x, s.y, C.RJ, relogio*1.5);
     /* morte: quem matou e por onde veio */
@@ -1626,7 +1778,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (morto && s.assassino) {
       const e = s.assassino, fimT = s.t - e.atraso;
       g.strokeStyle = "#ff4d7d"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath();
-      for (let k = 0; k <= 45; k++) { const p = Eco.posEm(e.trilha || s.hist, fimT - 1.5 + k/30); k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
+      for (let k = 0; k <= 45; k++) { const p = Eco.posEm(e.trilha || s.hist, fimT - 1.5 + k/30); k ? g.lineTo(e.espelho ? C.L - p.x : p.x, p.y) : g.moveTo(e.espelho ? C.L - p.x : p.x, p.y); }
       g.stroke(); g.lineCap = "butt";
       if (aceso) { circulo(e.x, e.y, C.RE + 6); g.fillStyle = "#ff4d7d"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 4; g.stroke(); }
     } else if (morto && s.golpe) {
@@ -1668,7 +1820,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       g.strokeText(s.fase.dica, W/2, y, W - 24); g.fillText(s.fase.dica, W/2, y, W - 24);
     }
 
-    if (jogando && modo === "jogo" && s.t < 4 && (s.curto || s.duelo)) { g.font = "15px Fredoka, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "#ffd166"; g.fillText(s.curto ? "Faça um eco bater no outro!" : "Jogador " + (duelo.turno % 2 + 1) + ": sobreviva 20 s", W/2, hudY + 56, W - 20); g.textAlign = "left"; }
+    if (jogando && modo === "jogo" && s.t < 4 && (s.curto || s.duelo)) { g.font = "15px Fredoka, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "#ffd166"; g.fillText(s.curto ? "Faça um eco bater no outro!" : nomesDuelo[vez()] + ": sobreviva 15 s", W/2, hudY + 56, W - 20); g.textAlign = "left"; }
     if (!joy && modo === "jogo" && dados.controle === "canto") { g.strokeStyle = "rgba(190,215,255,.3)"; g.lineWidth = 2; circulo(W/2, H - 110, raio()); g.stroke(); }
     if (joy) {
       g.strokeStyle = "rgba(190,215,255,.45)"; g.lineWidth = 2; circulo(joy.ax, joy.ay, raio()); g.stroke();
@@ -1696,6 +1848,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       for (const ev of s.eventos.splice(0)) {
         if (ev.tipo === "coleta") { if (!s.duelo) { ganhar(1); progredir("cristais", 1); } faiscas(ev.x, ev.y, "#54f5c0", 40, 320); onda(ev.x, ev.y, "#54f5c0", 110, .45); tremor = Math.max(tremor, .2); const f = 660 * 2**([0,2,4,7,9][(s.cristais - 1) % 5]/12); tom(f, f, .15, "triangle"); }
         else if (ev.tipo === "raspao") { progredir("raspoes", 1); textos.push({ x: ev.x, y: ev.y, txt: "+5 x" + ev.mult, vida: .6 }); tom(900, 1400, .08); }
+        else if (ev.tipo === "escolha") { if (!s.fim) abrirEscolha(); }
         else if (ev.tipo === "curto") { faiscas(ev.x, ev.y, "#ffd166", 80, 380); onda(ev.x, ev.y, "#ffd166", 200, .6); tremor = Math.max(tremor, .35); textos.push({ x: ev.x, y: ev.y, txt: "CURTO! +50", vida: .6 }); tom(1200, 200, .25, "square", .08); }
         else if (ev.tipo === "alerta") { onda(ev.x, ev.y, "#ffd166", 70, .5); tom(520, 260, .18, "square", .03); }
         else if (ev.tipo === "surge") { faiscas(ev.x, ev.y, "#c579ff", 20, 160); tom(330, 110, .4); if (s.ecos.length === 1 && !s.duelo) dicaAte = s.t + 2; }
