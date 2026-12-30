@@ -1,0 +1,9 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.eco.jogo"
+    compileSdk 35
+    defaultConfig { applicationId "com.eco.jogo"; minSdk 24; targetSdk 34; versionCode 1; versionName "0.1-beta" }
+    // chave só para o beta: mantém a mesma assinatura entre builds, para atualizar sem perder o progresso
+    signingConfigs { debug { storeFile file("beta.keystore"); storePassword "android"; keyAlias "beta"; keyPassword "android" } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
