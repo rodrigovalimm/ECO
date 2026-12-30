@@ -191,11 +191,16 @@ h1{font-size:72px}
 #barra button{flex-direction:row;justify-content:center;gap:8px;padding:6px}
 #barra svg{width:24px;height:24px}
 }
+#audio #pausaBtn{display:none}
+body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!important}
+#moedasFim small,#resumo{display:none}
+#recFim:empty{display:none}
+#recFim.novo{display:inline-block;margin:4px 0;padding:3px 14px;background:var(--sol);color:var(--tinta);border-radius:99px;font-size:15px;text-shadow:none}
 </style>
 </head>
 <body data-tela="inicio">
 <canvas id="tela" aria-label="Arena do jogo Eco"></canvas>
-<div id="audio"><button id="musica" type="button" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="6" cy="17" r="3.4"/><circle cx="17" cy="15" r="3.4"/></svg></button><button id="som" type="button" aria-label="Efeitos" title="Efeitos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8.5c2 2 2 5 0 7M18.8 6c3.4 3.4 3.4 8.6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="abrirAjustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.7 1.7.7 2.3-1.5 2.8 2.8-1.5 2.3.7 1.7 2.7.6v4l-2.7.6-.7 1.7 1.5 2.3-2.8 2.8-2.3-1.5-1.7.7L14 22h-4l-.6-2.7-1.7-.7-2.3 1.5-2.8-2.8 1.5-2.3-.7-1.7L.7 14v-4l2.7-.6.7-1.7-1.5-2.3 2.8-2.8 2.3 1.5 1.7-.7zM12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/></svg></button></div>
+<div id="audio"><button id="musica" type="button" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="6" cy="17" r="3.4"/><circle cx="17" cy="15" r="3.4"/></svg></button><button id="som" type="button" aria-label="Efeitos" title="Efeitos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8.5c2 2 2 5 0 7M18.8 6c3.4 3.4 3.4 8.6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="pausaBtn" type="button" aria-label="Pausar ou sair" title="Pausar ou sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><button id="abrirAjustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.7 1.7.7 2.3-1.5 2.8 2.8-1.5 2.3.7 1.7 2.7.6v4l-2.7.6-.7 1.7 1.5 2.3-2.8 2.8-2.3-1.5-1.7.7L14 22h-4l-.6-2.7-1.7-.7-2.3 1.5-2.8-2.8 1.5-2.3-.7-1.7L.7 14v-4l2.7-.6.7-1.7-1.5-2.3 2.8-2.8 2.3 1.5 1.7-.7zM12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/></svg></button></div>
 <div class="tela" id="inicio">
   <p class="saldo" id="carteira"><i class="moeda"></i><b data-saldo>0</b></p>
   <div id="palco">
@@ -303,7 +308,7 @@ h1{font-size:72px}
 </div></div>
 <div class="tela" id="pausa" hidden><div class="cartao">
   <p>Jogo pausado</p><button type="button" id="continuar">Continuar</button>
-  <div class="linha"><button type="button" id="reiniciarFase" class="sec">Reiniciar</button><button type="button" id="sair" class="sec">Sair</button></div>
+  <div class="linha"><button type="button" id="reiniciarFase" class="sec">Reiniciar</button><button type="button" id="sair" class="sec">Sair da partida</button></div>
 </div></div>
 <div class="tela" id="fim" hidden><div class="cartao">
   <p id="causa"></p>
@@ -791,7 +796,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       $("itens").append(b);
     }
     const it = ITENS[visto], livre = possui(visto), a = $("acao"), preco = PRECOS[it.rar];
-    $("como").textContent = it.nome + (RARIDADE[it.rar] ? " · " + RARIDADE[it.rar] : "") + ". " + (livre ? (it.tipo === "tema" && it.id === "original" ? "Cada mundo da Aventura tem as suas cores." : "Liberado.")
+    $("como").textContent = it.nome + (RARIDADE[it.rar] ? " · " + RARIDADE[it.rar] : "") + ". " + (livre ? (it.tipo === "tema" && it.id === "original" ? "Cada mundo da Aventura tem as suas cores." : "")
       : comoObter(it) + "." + (preco && dados.moedas < preco ? " Faltam " + (preco - dados.moedas) + "." : ""));
     a.hidden = !livre && !preco;
     a.textContent = livre ? (equipado(it) ? "Equipado" : "Equipar") : "Comprar · " + preco;
@@ -1179,12 +1184,9 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("pontos").textContent = s.pontos;
     $("resumo").textContent = "Tempo " + s.t.toFixed(1).replace(".", ",") + " s · Cristais " + s.cristais +
       " · Raspões " + s.raspoes + " · Maior combo " + (s.maiorCombo ? "x" + s.maiorCombo : "—");
-    $("recFim").textContent = novoRec ? "★ Novo recorde! ★" :
-      s.pontos === recorde ? (recorde ? "Você empatou o recorde." : "") : "Faltaram " + (recorde - s.pontos) + " para o recorde.";
+    $("recFim").textContent = novoRec ? "Novo recorde" : "";
     $("recFim").className = novoRec ? "novo" : "";
     $("recInicio").textContent = textoRec();
-    const novas = Object.values(SKINS).filter(k => k[1] > melhor && k[1] <= s.pontos).map(k => k[0]);
-    if (novas.length) $("recFim").textContent += " Liberado: " + novas.join(", ") + ".";
     melhor = Math.max(melhor, s.pontos);
     explodir(); pintarMoedas(0, 0);
   }
@@ -1216,7 +1218,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("pontos").textContent = venceu ? seg(s.t) : s.cristais + "/" + s.fase.meta; $("unid").textContent = venceu ? "seu tempo" : "cristais";
     $("resumo").textContent = "Tempo " + seg(s.t) + " · Cristais " + s.cristais + "/" + s.fase.meta;
     $("recFim").className = recordeDia ? "novo" : "";
-    $("recFim").textContent = recordeDia ? "★ Melhor do dia! ★" : atual && b.t ? "Melhor do dia: " + seg(b.t/10) : "";
+    $("recFim").textContent = recordeDia ? "Melhor do dia" : "";
     if (venceu) { faiscas(s.x, s.y, "#54f5c0", 120, 420); onda(s.x, s.y, "#ffd166", 260, .7); [523, 659, 784, 1047].forEach((q, i) => setTimeout(() => tom(q, q, .25, "triangle"), i*110)); }
     else explodir();
     pintarMoedas(premio, 0, "desafio");
@@ -1251,7 +1253,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       ganhar(premio + bonus);
       estr[faseAtual] = Math.max(estr[faseAtual], n);
       try { localStorage.setItem("eco.aventura", JSON.stringify(estr)); } catch (_) {}
-      $("causa").textContent = ultima ? "Aventura concluída!" : f.n === 3 ? "Mundo concluído! Novo mundo liberado." : "Fase concluída!";
+      $("causa").textContent = ultima ? "Aventura concluída!" : f.n === 3 ? "Mundo concluído!" : "Fase concluída!";
       $("pontos").textContent = marcas(n); $("pontos").classList.add("medalhas");
       $("unid").textContent = n === 3 ? "Perfeito!" : (n + 1) + " estrelas: até " + Math.floor(f.meta*(n === 2 ? 3 : 4.5)) + " s";
       $("proxima").hidden = ultima;
@@ -1272,7 +1274,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("menu").onclick = () => { if (podeReiniciar()) irMenu(); };
   $("proxima").onclick = proximaFase;
   $("aventura").onclick = verMundos; $("voltarMenu").onclick = irMenu; $("navAventura").onclick = verMundos; $("voltarMundos").onclick = verMundos;
-  $("sair").onclick = sair; $("reiniciarFase").onclick = () => { guardarRec(); comecar(); };
+  $("pausaBtn").onclick = e => { e.currentTarget.blur(); pausar(); }; $("sair").onclick = sair; $("reiniciarFase").onclick = () => { guardarRec(); comecar(); };
   $("rapido").onclick = jogarRapido;
   for (const [b, id] of [["abrirModos","modos"],["abrirColecao","colecao"],["abrirAjustes","ajustes"],["abrirRoleta","roleta"],["abrirMissoes","telaMissoes"]]) $(b).onclick = () => abrir(id);
   for (const b of document.querySelectorAll(".voltar")) b.onclick = irMenu;
