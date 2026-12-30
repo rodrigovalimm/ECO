@@ -13,7 +13,7 @@ jobs:
         with: { gradle-version: "8.9" }
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
-        with: { name: eco-apk, path: app/build/outputs/apk/debug/app-debug.apk   # copiado como Eco.apk abaixo }
+        with: { name: eco-apk, path: app/build/outputs/apk/debug/app-debug.apk }
       - name: Guardar o APK na branch "apk"
         env:
           TOKEN: ${{ github.token }}
