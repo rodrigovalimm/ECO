@@ -175,8 +175,8 @@ h1{font-size:clamp(70px,25vw,118px);line-height:.95;letter-spacing:.04em;padding
 #rapido:active{box-shadow:0 2px 0 var(--tinta);transform:translateY(6px)}
 #abrirModos{margin:0;display:flex;gap:10px;align-items:center;padding:8px 14px;font-size:15px;background:var(--placa)}
 #abrirModos b{font-size:13px;background:var(--tinta);border-radius:8px;padding:3px 8px;color:var(--ciano)}
-#barra{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 8px max(12px,env(safe-area-inset-bottom));background:var(--tinta)}
-#barra button{position:relative;margin:0;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;background:var(--placa);box-shadow:none;border-radius:14px}
+#barra{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:10px 6px max(12px,env(safe-area-inset-bottom));background:var(--tinta)}
+#barra button{position:relative;margin:0;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;letter-spacing:0;min-width:0;background:var(--placa);box-shadow:none;border-radius:14px}
 #barra svg{width:30px;height:30px;fill:var(--sol)}
 #barra small,#barra em{position:absolute;top:-8px;right:-3px;min-width:22px;height:22px;line-height:18px;border-radius:99px;background:var(--coral);border:2px solid var(--tinta);color:#fff!important;font-size:12px!important;font-style:normal;padding:0 4px;display:block}
 #barra small:empty,#barra em[hidden]{display:none}
@@ -233,6 +233,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <nav id="barra">
     <button type="button" id="navAventura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z"/><path d="M8 3v15M16 6v15" stroke="#1b1446" stroke-width="1.6"/></svg><span>Aventura</span></button>
     <button type="button" id="desafio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1L4 14h7l-1 9 10-14h-7z"/></svg><span>Desafio</span><small></small></button>
+    <button type="button" id="amigosBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="4"/><path d="M1 21c0-5 3-8 7.500-8s7.500 3 7.500 8z"/><circle cx="17" cy="9" r="3"/><path d="M16 13c4-.5 7 2 7 6.500h-6c0-3-.5-5-1-6.500z"/></svg><span>Amigos</span><small></small></button>
     <button type="button" id="abrirRoleta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="#1b1446" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#1b1446"/></svg><span>Roleta</span><small id="roletaTxt"></small></button>
     <button type="button" id="abrirMissoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4z"/><path d="M7 8l2 2 3-3M14 9h4M7 15l2 2 3-3M14 16h4" fill="none" stroke="#1b1446" stroke-width="1.8"/></svg><span>Missões</span><em id="aviso" hidden>!</em></button>
     <button type="button" id="abrirColecao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.2 6.8 1-4.9 4.8 1.2 6.8L12 17.6l-6.1 3.2 1.2-6.8L2.200 9.200l6.800-1z"/></svg><span>Coleção</span></button>
@@ -305,8 +306,8 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <p id="regra"></p>
   <p id="recInicio"></p>
   <div class="principal"><button type="button" id="aventura">Aventura</button><button type="button" id="jogar">Infinito</button></div>
-  <div class="principal"><button type="button" class="sec" id="mutacao">Mutação</button><button type="button" class="sec" id="amigosBtn">Com amigos</button></div>
-  <div class="principal"><button type="button" class="sec" id="curto">Curto-circuito</button><button type="button" class="sec" id="duelo">Passa o eco (2P)</button></div>
+  <div class="principal"><button type="button" class="sec" id="mutacao">Mutação</button><button type="button" class="sec" id="curto">Curto-circuito</button></div>
+  <div class="principal"><button type="button" class="sec" id="duelo">Passa o eco (2P)</button></div>
   <details><summary>Como jogar</summary>
     <p>Colete cristais. A cada 5, um <b>eco</b> passa a refazer o seu caminho. Não toque nele — e não fique parado. Passar raspando dá bônus (uma vez por eco a cada cristal).</p>
     <p><b>Mutação:</b> a cada 4 cristais você escolhe o próximo eco. Quanto pior, mais pontos.</p>
@@ -340,6 +341,8 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
       <h3>Controle</h3>
       <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
       <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
+      <h3>Fundo</h3>
+      <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Vai mudando</button><button type="button" data-v="fixo">Sempre igual</button></div>
       <h3>Som</h3>
       <label><span id="nomeVol">Música</span> <output id="volMusN"></output><input type="range" id="volMus" min="0" max="100" step="5"></label>
       <label>Efeitos <output id="volFxN"></output><input type="range" id="volFx" min="0" max="100" step="5"></label>
@@ -758,7 +761,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const CHAVE = "eco.save", VERSAO = 1;
   const inteiro = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max;
   const dados = { v: VERSAO, moedas: 0, volMus: 100, volFx: 100, ultimo: "infinito",
-    itens: [], comprados: [], gr: 0, controle: "parado", sens: "media", rastro: "linha", tema: "original", giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
+    itens: [], comprados: [], gr: 0, controle: "parado", sens: "media", fundo: "muda", rastro: "linha", tema: "original", giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
   const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (_) {} };
   const pintarSaldo = () => { for (const e of document.querySelectorAll("[data-saldo]")) e.textContent = dados.moedas; };
 
@@ -769,6 +772,22 @@ if (typeof module !== "undefined") module.exports = Eco;
     { cor: "#b8ecff", fundo: "#06121f", arena: "#12324a", grade: "#1f4a66", b1: "rgba(180,230,255,.16)", b2: "rgba(90,170,255,.14)", obs: "#5d93b8", borda: "#e6f8ff" },
     { cor: "#a6e05a", fundo: "#08110a", arena: "#132418", grade: "#213a26", b1: "rgba(130,190,40,.14)", b2: "rgba(40,150,110,.14)", obs: "#3f5a2c", borda: "#b9d98a" },
     { cor: "#ffa34d", fundo: "#120d0b", arena: "#211a19", grade: "#3a2d28", b1: "rgba(255,120,40,.12)", b2: "rgba(200,60,60,.10)", obs: "#5a4a44", borda: "#ffb35c" }];
+  /* fundos que se alternam: a cada fase na Aventura, a cada 5 cristais nos outros modos */
+  const CENARIOS = [...TEMAS.map((t, i) => ({ ...t, desenho: ["grade", "diagonais", "pontos", "ondas"][i] })),
+    { fundo: "#160a1c", arena: "#2a1233", grade: "#53265c", b1: "rgba(255,110,90,.20)", b2: "rgba(255,190,60,.12)", obs: "#6b3a6e", borda: "#ffb08a", desenho: "ondas" },
+    { fundo: "#031214", arena: "#07282c", grade: "#11494d", b1: "rgba(40,220,190,.16)", b2: "rgba(30,110,220,.16)", obs: "#1d6468", borda: "#8ff0df", desenho: "pontos" },
+    { fundo: "#170710", arena: "#2c0d1f", grade: "#561d3b", b1: "rgba(255,80,160,.18)", b2: "rgba(150,60,230,.14)", obs: "#712a50", borda: "#ff9cc8", desenho: "diagonais" },
+    { fundo: "#050506", arena: "#101014", grade: "#2b2b36", b1: "rgba(120,120,255,.14)", b2: "rgba(255,255,255,.06)", obs: "#474756", borda: "#d8d8ee", desenho: "grade" }];
+  const tons = {};
+  function cenario() {
+    const i = faseAtual !== null && s.fase ? faseAtual : Math.floor(s.cristais/5), alvo = CENARIOS[i % CENARIOS.length], T = { ...alvo };
+    for (const k of ["fundo", "arena", "grade", "obs", "borda"]) {   // troca suave
+      const rgb = [1, 3, 5].map(j => parseInt(alvo[k].slice(j, j + 2), 16));
+      tons[k] = tons[k] ? tons[k].map((v, j) => v + (rgb[j] - v)*.06) : rgb;
+      T[k] = "rgb(" + tons[k].map(Math.round).join(",") + ")";
+    }
+    return T;
+  }
   let estr = Array(FASES.length).fill(0), faseAtual = null, mundoVisto = 0;
   try { const v = JSON.parse(localStorage.getItem("eco.aventura")); if (Array.isArray(v)) estr = estr.map((_, i) => [1,2,3].includes(v[i]) ? v[i] : 0); } catch (_) {}
   (() => {
@@ -817,7 +836,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const equipado = it => (it.tipo === "skin" ? skin : dados[it.tipo]) === it.id;
   function equipar(id) {
     const it = ITENS[id];
-    if (it.tipo === "skin") { skin = id; try { localStorage.setItem("eco.skin", id); } catch (_) {} } else { dados[it.tipo] = id; gravar(); }
+    if (it.tipo === "skin") { skin = id; try { localStorage.setItem("eco.skin", id); } catch (_) {} } else { dados[it.tipo] = id; if (it.tipo === "tema") { dados.fundo = "fixo"; pintarPrefs(); } gravar(); }
   }
   function desenhaRastro(c, id, pts, cor, r, t) {
     const n = pts.length; if (n < 2) return;
@@ -990,7 +1009,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const diaOk = v => !!v && data(v.d) && Array.isArray(v.p) && v.p.length === 3 && v.p.every(n => inteiro(n)) && Array.isArray(v.r) && v.r.length === 3 && v.r.every(b => typeof b === "boolean");
   const tipoDe = (id, t) => typeof id === "string" && Object.hasOwn(ITENS, id) && ITENS[id].tipo === t;
   /* campos novos do save: todos opcionais, para aceitar saves antigos */
-  const EXTRAS = { gr: v => inteiro(v), controle: v => ["parado", "canto", "segue"].includes(v), sens: v => ["alta", "media", "baixa"].includes(v), itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema"), giros: v => inteiro(v), usados: v => inteiro(v),
+  const EXTRAS = { gr: v => inteiro(v), controle: v => ["parado", "canto", "segue"].includes(v), sens: v => ["alta", "media", "baixa"].includes(v), fundo: v => v === "muda" || v === "fixo", itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema"), giros: v => inteiro(v), usados: v => inteiro(v),
     seco: v => inteiro(v, Eco.GARANTIA - 1), diario: data, bonus: data, dia: diaOk,
     trilha: v => ["classica", "trap", "reggaeton", "funk", "house", "lofi"].includes(v), volTrap: v => inteiro(v, 100), volReg: v => inteiro(v, 100), volFunk: v => inteiro(v, 100), volHouse: v => inteiro(v, 100), volLofi: v => inteiro(v, 100), dPago: data,
     desafio: v => !!v && data(v.d) && inteiro(v.t) && inteiro(v.c, 15) && inteiro(v.n) };
@@ -999,6 +1018,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     try { v = JSON.parse(localStorage.getItem(CHAVE)); } catch (_) {}
     if (v) for (const k in EXTRAS) if (EXTRAS[k](v[k])) dados[k] = v[k];
     for (const k of ["rastro", "tema"]) if (!possui(dados[k])) dados[k] = k === "rastro" ? "linha" : "original";
+    if (v && !v.fundo && dados.tema !== "original") dados.fundo = "fixo";   // quem já tinha um tema equipado continua com ele
     try { const sk = localStorage.getItem("eco.skin"); if (Object.hasOwn(SKINS, sk) && possui(sk)) skin = sk; } catch (_) {}
     virarDia();
   })();
@@ -1094,6 +1114,10 @@ if (typeof module !== "undefined") module.exports = Eco;
       painel = await rpc("eco_painel", {}); pintarAmigos(); aviso(msg || "");
     } catch (e) { aviso(explicar(e)); }
   }
+  async function avisarAmigos() {
+    if (!ONLINE.url || !conta.nome) return;
+    try { await enviarFila(); const p = await rpc("eco_painel", {}); $("amigosBtn").querySelector("small").textContent = p.pedidos.length + p.desafios.length || ""; } catch (_) {}
+  }
   async function agir(nome, corpo, ok) {
     try { const r = await rpc(nome, corpo); await atualizar(typeof ok === "function" ? ok(r) : ok); } catch (e) { aviso(explicar(e)); }
   }
@@ -1182,7 +1206,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     });
     mostrar("fases");
   }
-  function irMenu() { modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
+  function irMenu() { setTimeout(avisarAmigos); modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
   function abrir(id) { modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
     if (id === "colecao") { aba = "skin"; visto = skin; pintarColecao(); }
     if (id === "roleta") { $("premio").textContent = ""; pintarRoleta(); }
@@ -1634,6 +1658,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   function pintarPrefs() { for (const g of document.querySelectorAll("[data-pref]")) for (const b of g.children) b.setAttribute("aria-pressed", dados[g.dataset.pref] === b.dataset.v); }
   for (const g of document.querySelectorAll("[data-pref]")) for (const b of g.children) b.onclick = () => { dados[g.dataset.pref] = b.dataset.v; gravar(); pintarPrefs(); };
   pintarPrefs();
+  setTimeout(avisarAmigos);
   cv.addEventListener("pointermove", e => {
     if (!joy || e.pointerId !== joy.id) return;
     joy.x = e.clientX; joy.y = e.clientY;
@@ -1698,7 +1723,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function desenhar() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const T = CORES[dados.tema] || TEMAS[s.fase ? s.fase.mundo : 0];
+    const muda = dados.fundo === "muda", T = muda ? cenario() : CORES[dados.tema] || TEMAS[s.fase ? s.fase.mundo : 0];
     g.fillStyle = T.fundo; g.fillRect(0, 0, W, H);
     for (const e of estrelas) { g.globalAlpha = .25 + .2*Math.sin(relogio + e.f); g.fillStyle = "#9fb4ff"; g.fillRect(e.x*W, e.y*H, 2, 2); }
     g.globalAlpha = 1;
@@ -1723,10 +1748,18 @@ if (typeof module !== "undefined") module.exports = Eco;
     g.save(); g.beginPath(); g.rect(0, 0, C.L, C.A); g.clip();
     brilho(C.L*(.5 + .3*Math.sin(relogio*.13)), C.A*(.3 + .1*Math.cos(relogio*.17)), 420, T.b1);
     brilho(C.L*(.5 - .3*Math.sin(relogio*.11)), C.A*(.72 + .1*Math.sin(relogio*.19)), 380, T.b2);
-    g.strokeStyle = T.grade; g.lineWidth = 1.5; g.beginPath();
-    for (let i = 80; i < C.L; i += 80) { g.moveTo(i, 0); g.lineTo(i, C.A); }
-    for (let i = 80; i < C.A; i += 80) { g.moveTo(0, i); g.lineTo(C.L, i); }
+    g.strokeStyle = g.fillStyle = T.grade; g.lineWidth = 1.5; g.beginPath();
+    const desenho = muda ? T.desenho : "grade";
+    if (desenho === "grade") {
+      for (let i = 80; i < C.L; i += 80) { g.moveTo(i, 0); g.lineTo(i, C.A); }
+      for (let i = 80; i < C.A; i += 80) { g.moveTo(0, i); g.lineTo(C.L, i); }
+    } else if (desenho === "diagonais") {
+      for (let i = -C.A; i < C.L; i += 110) { g.moveTo(i, 0); g.lineTo(i + C.A, C.A); }
+    } else if (desenho === "ondas") {
+      for (let y = 60; y < C.A; y += 100) { g.moveTo(0, y); for (let x = 0; x < C.L; x += 100) g.quadraticCurveTo(x + 50, y + (x % 200 ? 34 : -34), x + 100, y); }
+    }
     g.stroke();
+    if (desenho === "pontos") for (let y = 40; y < C.A; y += 80) for (let x = 40; x < C.L; x += 80) g.fillRect(x - 4, y - 4, 8, 8);
     g.strokeStyle = "rgba(120,100,255,.13)";
     for (let i = 0; i < 4; i++) { circulo(C.L/2, C.A/2, (relogio*30 + i*190) % 760); g.stroke(); }
     g.fillStyle = "#8fa6ff";   // poeira lenta ao fundo, bem discreta
@@ -1851,7 +1884,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     for (const p of parts) { g.globalAlpha = Math.min(1, p.vida*2); g.fillStyle = p.cor; circulo(p.x, p.y, p.r); g.fill(); }
     g.globalAlpha = 1;
     g.restore();
-    g.strokeStyle = CORES[dados.tema] ? T.borda : "#4b55b8"; g.lineWidth = 3; g.strokeRect(0, 0, C.L, C.A);
+    g.strokeStyle = muda || CORES[dados.tema] ? T.borda : "#4b55b8"; g.lineWidth = 3; g.strokeRect(0, 0, C.L, C.A);
     g.restore();
 
     /* textos sempre em pé, na orientação da tela */
