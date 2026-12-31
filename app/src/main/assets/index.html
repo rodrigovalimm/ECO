@@ -204,9 +204,15 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #cartas button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;margin:0;padding:14px 16px;font-size:22px}
 #cartas button small{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:13px!important}
 #cartas button em{font-style:normal;background:var(--sol);color:var(--tinta);border-radius:99px;padding:3px 10px;font-size:15px;white-space:nowrap}
-#comecarDuelo,#criarDesafio{background:var(--sol);color:var(--tinta);font-size:22px}
-#tabela{list-style:none;padding:0;max-width:320px;margin:0 auto}
-#tabela li{display:flex;justify-content:space-between;background:var(--placa);border:3px solid var(--tinta);border-radius:12px;padding:8px 12px;margin-top:8px}
+#comecarDuelo,#amigos .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
+#semConta,#comConta{display:contents}
+#semConta[hidden],#comConta[hidden]{display:none}
+.tabela{list-style:none;padding:0;width:100%;margin:4px 0}
+.tabela li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--placa);border:3px solid var(--tinta);border-radius:12px;padding:8px 10px;margin-top:8px}
+.tabela li span{text-align:left}.tabela li small{display:block;opacity:.75}
+.tabela li i{display:flex;gap:6px;font-style:normal}
+.tabela li button{margin:0;min-width:40px;width:auto;padding:6px 10px;font-size:15px}
+.tabela li button.vai{background:var(--sol);color:var(--tinta)}
 #dueloCfg h2,#amigos h2{margin-top:0}
 </style>
 </head>
@@ -247,13 +253,21 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 </div></div>
 <div class="tela" id="amigos" hidden><div class="cartao">
   <h2>Com amigos</h2>
-  <input class="campo" id="meuNome" maxlength="12" placeholder="Seu nome" aria-label="Seu nome">
-  <button type="button" id="criarDesafio">Criar desafio</button>
-  <textarea class="campo" id="codigoAmigo" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Cole o código do amigo" aria-label="Código do amigo"></textarea>
-  <button type="button" class="sec" id="abrirCodigo">Jogar código</button>
   <p id="msgAmigo" role="status"></p>
-  <h3>Placar de amigos</h3>
-  <ul id="tabela"></ul>
+  <div id="semConta" hidden>
+    <input class="campo" id="meuNome" maxlength="12" placeholder="Escolha um apelido" aria-label="Apelido" autocomplete="off">
+    <p class="dica">Não use seu nome completo</p>
+    <button type="button" class="ouro" id="entrar">Entrar</button>
+  </div>
+  <div id="comConta" hidden>
+    <ul class="tabela" id="chamados"></ul>
+    <div class="difs" id="qualRank" role="group" aria-label="Ranking"><button type="button" data-rank="inf">Infinito</button><button type="button" data-rank="mut">Mutação</button></div>
+    <h3 id="tituloRank"></h3>
+    <ul class="tabela" id="tabela"></ul>
+    <input class="campo" id="nomeAmigo" maxlength="12" placeholder="Apelido do amigo" aria-label="Apelido do amigo" autocomplete="off">
+    <button type="button" class="ouro" id="adicionar">Adicionar amigo</button>
+    <button type="button" class="sec" id="atualizar">Atualizar</button>
+  </div>
   <button type="button" class="sec voltar">Voltar</button>
 </div></div>
 <div class="tela" id="telaMissoes" hidden><div class="cartao">
@@ -1027,65 +1041,109 @@ if (typeof module !== "undefined") module.exports = Eco;
     }
     $("unid").textContent = placar; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
   }
-  /* ---- amigos: desafio por código, sem servidor ---- */
-  const AM = "eco.amigos", SEMENTE = /^a[a-z0-9]{6,10}$/;
-  let social = { nome: "", tabela: {}, meus: {}, contados: [] };
-  try { const v = JSON.parse(localStorage.getItem(AM)); if (v && typeof v === "object") social = { nome: String(v.nome || "").slice(0, 12), tabela: v.tabela || {}, meus: v.meus || {}, contados: Array.isArray(v.contados) ? v.contados : [] }; } catch (_) {}
-  const salvarSocial = () => { try { localStorage.setItem(AM, JSON.stringify(social)); } catch (_) {} };
-  const valor = r => r.c >= 15 ? 100000 - r.t : r.c;
-  const fmt = r => r.c >= 15 ? (r.t/10).toFixed(1).replace(".", ",") + " s" : r.c + "/15";
-  function registrar(seed, rival, meu) {
-    const nome = rival.n, id = seed + "|" + nome, dif = valor(meu) - valor(rival);
-    if (!social.contados.includes(id)) {
-      const t = Object.hasOwn(social.tabela, "@" + nome) ? social.tabela["@" + nome] : (social.tabela["@" + nome] = { v: 0, d: 0, e: 0 });
-      t[dif > 0 ? "v" : dif < 0 ? "d" : "e"]++; social.contados = [...social.contados, id].slice(-100); salvarSocial();
-    }
-    return (dif > 0 ? "Você venceu " : dif < 0 ? "Você perdeu para " : "Empate com ") + nome + " (" + fmt(meu) + " x " + fmt(rival) + ")";
-  }
-  function codigoDe(seed) {
-    const m = social.meus[seed]; if (!m) return "";
-    const b = btoa(unescape(encodeURIComponent(JSON.stringify({ n: social.nome || "Amigo", s: seed, t: m.t, c: m.c, p: m.p }))));
-    return "ECOA." + b + "." + soma(b);
-  }
-  function lerDesafio(texto) {
+  /* ---- amigos online (Supabase) ---- */
+  const ONLINE = { url: "https://uagwpidqyxoppqzinexv.supabase.co", chave: "sb_publishable_UVibeUqDyZT-BByTn94URw_C1F579ur" };   // endereço do projeto e chave pública (sb_publishable_...)
+  const AM = "eco.online", ERROS = { apelido_usado: "Esse apelido já existe.", apelido_ruim: "Use de 3 a 12 letras ou números.",
+    nao_achei: "Não achei esse apelido.", voce_mesmo: "Esse é você.", ja_tem: "Ele ainda não jogou o seu último desafio.",
+    nao_amigo: "Vocês ainda não são amigos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
+  let conta = { token: "", nome: "", fila: [] }, painel = null, rank = "inf";
+  try { const v = JSON.parse(localStorage.getItem(AM)); if (v && typeof v === "object") conta = { token: String(v.token || ""), nome: String(v.nome || ""), fila: Array.isArray(v.fila) ? v.fila : [] }; } catch (_) {}
+  const salvarConta = () => { try { localStorage.setItem(AM, JSON.stringify(conta)); } catch (_) {} };
+  async function rpc(nome, corpo) {
+    const corta = new AbortController(), relogio = setTimeout(() => corta.abort(), 10000);
     try {
-      const m = /ECOA\.([A-Za-z0-9+\/=]+)\.([0-9a-z]+)/.exec(texto.replace(/\s+/g, ""));
-      if (!m || m[1].length > 7800 || soma(m[1]) !== m[2]) return null;
-      const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      if (typeof o.n !== "string" || !o.n.trim() || !SEMENTE.test(o.s) || !inteiro(o.t, 36000) || !inteiro(o.c, 15) || typeof o.p !== "string" || o.p.length > 3400) return null;
-      const bytes = atob(o.p), h = [];
-      for (let i = 0; i + 1 < bytes.length; i += 2) h.push({ t: i/20, x: bytes.charCodeAt(i)*4, y: bytes.charCodeAt(i + 1)*5 });
-      return { n: o.n.trim().slice(0, 12), s: o.s, t: o.t, c: o.c, h };
-    } catch (_) { return null; }
+      const r = await fetch(ONLINE.url + "/rest/v1/rpc/" + nome, { method: "POST", signal: corta.signal,
+        headers: { apikey: ONLINE.chave, "Content-Type": "application/json" }, body: JSON.stringify({ p_token: conta.token, ...corpo }) });
+      const texto = await r.text(), o = texto ? JSON.parse(texto) : null;
+      if (!r.ok) throw new Error((o && o.message) || "servidor");
+      return o;
+    } finally { clearTimeout(relogio); }
+  }
+  const explicar = e => ERROS[e.message] || "Sem conexão com o servidor.";
+  const aviso = t => { $("msgAmigo").textContent = t; };
+  const fmt = r => r.c >= 15 ? (r.t/10).toFixed(1).replace(".", ",") + " s" : r.c + "/15";
+  const valor = r => r.c >= 15 ? 100000 - r.t : r.c;
+  function fantasma(p) {
+    const h = [];
+    try { const bytes = atob(p); for (let i = 0; i + 1 < bytes.length; i += 2) h.push({ t: i/20, x: bytes.charCodeAt(i)*4, y: bytes.charCodeAt(i + 1)*5 }); } catch (_) {}
+    return h;
+  }
+  function meusRecordes() {
+    const r = {}, ler = k => { try { return parseInt(localStorage.getItem(k), 10) || 0; } catch (_) { return 0; } };
+    for (const d in NOMES) {
+      r["inf." + d] = Math.max(0, ...Object.keys(REGRAS).map(m => ler((d === "normal" ? "eco.recorde2" : "eco.recorde2." + d) + (m === "aberto" ? "" : "@" + m))));
+      r["mut." + d] = ler("eco.mut." + d);
+    }
+    return r;
+  }
+  async function enviarFila() {
+    while (conta.fila.length) {
+      const [nome, corpo] = conta.fila[0];
+      try { await rpc(nome, corpo); } catch (e) { if (!ERROS[e.message]) throw e; }
+      conta.fila.shift(); salvarConta();
+    }
+  }
+  async function atualizar(msg) {
+    const ligado = !!(ONLINE.url && ONLINE.chave);
+    $("semConta").hidden = !ligado || !!conta.nome; $("comConta").hidden = !ligado || !conta.nome;
+    if (!ligado) return aviso("O online ainda não foi ligado.");
+    if (!conta.nome) return aviso(msg || "");
+    aviso(msg || "Carregando...");
+    try {
+      await enviarFila(); await rpc("eco_recorde", { p_recordes: meusRecordes() });
+      painel = await rpc("eco_painel", {}); pintarAmigos(); aviso(msg || "");
+    } catch (e) { aviso(explicar(e)); }
+  }
+  async function agir(nome, corpo, ok) {
+    try { const r = await rpc(nome, corpo); await atualizar(typeof ok === "function" ? ok(r) : ok); } catch (e) { aviso(explicar(e)); }
+  }
+  function linha(texto, sub, botoes) {
+    const li = document.createElement("li"), a = document.createElement("span"), sm = document.createElement("small"), cx = document.createElement("i");
+    a.textContent = texto; sm.textContent = sub; a.append(sm);
+    for (const [rotulo, classe, acao] of botoes) { const b = document.createElement("button"); b.type = "button"; b.className = classe; b.textContent = rotulo; b.onclick = () => acao(b); cx.append(b); }
+    li.append(a, cx); return li;
   }
   function pintarAmigos() {
-    $("meuNome").value = social.nome; const ul = $("tabela"); ul.textContent = "";
-    const linhas = Object.entries(social.tabela).sort((a, b) => b[1].v - a[1].v);
-    for (const [k, r] of linhas) { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = k.slice(1); b.textContent = (+r.v || 0) + " V · " + (+r.d || 0) + " D" + (+r.e ? " · " + +r.e + " E" : ""); li.append(a, b); ul.append(li); }
-    if (!linhas.length) { const li = document.createElement("li"); li.textContent = "Ninguém ainda. Mande um desafio!"; ul.append(li); }
+    if (!painel) return;
+    const chamados = $("chamados"), ul = $("tabela"), modoRank = rank + "." + dif; chamados.textContent = ""; ul.textContent = "";
+    for (const d of painel.desafios) chamados.append(linha(d.de + " desafiou você", "A bater: " + fmt(d), [["Jogar", "vai", () => {
+      especial = "amigo"; faseAtual = null; amigo = { seed: d.semente, id: d.id, rival: { n: d.de, t: d.t, c: d.c, h: fantasma(d.p) } }; comecar(); }]]));
+    for (const n of painel.pedidos) chamados.append(linha(n + " quer ser seu amigo", "", [
+      ["Aceitar", "vai", () => agir("eco_pedir", { p_apelido: n }, "Agora vocês são amigos.")],
+      ["×", "", () => agir("eco_remover", { p_apelido: n }, "")]]));
+    for (const b of $("qualRank").children) b.setAttribute("aria-pressed", b.dataset.rank === rank);
+    $("tituloRank").textContent = "Ranking · " + NOMES[dif];
+    const gente = [...painel.gente].sort((a, b) => (b.recordes[modoRank] || 0) - (a.recordes[modoRank] || 0));
+    gente.forEach((g, i) => {
+      const p = g.placar, sub = (g.recordes[modoRank] || 0) + " pontos" + (!g.eu && p.v + p.d + p.e ? " · " + p.v + " V " + p.d + " D" + (p.e ? " " + p.e + " E" : "") : "");
+      const botoes = g.eu ? [] : [
+        [g.aguardando ? "Enviado" : "Desafiar", g.aguardando ? "" : "vai", () => { if (g.aguardando) return aviso(ERROS.ja_tem);
+          especial = "amigo"; faseAtual = null; amigo = { seed: "a" + Math.random().toString(36).slice(2, 10).padEnd(8, "0"), para: g.apelido, rival: null }; comecar(); }],
+        ["×", "", b => { if (b.textContent === "×") { b.textContent = "Remover?"; return; } agir("eco_remover", { p_apelido: g.apelido }, ""); }]];
+      ul.append(linha((i + 1) + ". " + g.apelido + (g.eu ? " (você)" : ""), sub, botoes));
+    });
+    for (const n of painel.enviados) ul.append(linha(n, "ainda não aceitou", []));
   }
-  const nomear = () => { social.nome = $("meuNome").value.trim().slice(0, 12); salvarSocial(); return social.nome; };
   function terminarAmigo() {
-    const seed = amigo.seed, hist = s.hist, pts = [];
+    const hist = s.hist, pts = [], meu = { t: Math.round(s.t*10), c: s.cristais };
     for (let i = 0; i <= Math.min(1199, Math.floor(s.t*10)); i++) { const p = Eco.posEm(hist, i/10); pts.push(Math.round(p.x/4), Math.round(p.y/5)); }
-    const primeira = !Object.hasOwn(social.meus, seed);
-    if (primeira) {
-      social.meus[seed] = { t: Math.round(s.t*10), c: s.cristais, p: btoa(String.fromCharCode(...pts)) };
-      for (const k of Object.keys(social.meus).slice(0, -12)) delete social.meus[k];
-      salvarSocial();
+    let causa = "Treino: vale a primeira tentativa";
+    if (!amigo.enviado) {
+      amigo.enviado = true;
+      if (amigo.rival) {
+        const d = valor(meu) - valor(amigo.rival);
+        causa = (d > 0 ? "Você venceu " : d < 0 ? "Você perdeu para " : "Empate com ") + amigo.rival.n + " (" + fmt(meu) + " x " + fmt(amigo.rival) + ")";
+        conta.fila.push(["eco_responder", { p_id: amigo.id, p_t: meu.t, p_c: meu.c }]);
+      } else {
+        causa = "Desafio enviado para " + amigo.para;
+        conta.fila.push(["eco_desafiar", { p_apelido: amigo.para, p_semente: amigo.seed, p_t: meu.t, p_c: meu.c, p_p: btoa(String.fromCharCode(...pts)) }]);
+      }
+      salvarConta();
+      enviarFila().catch(() => { $("causa").textContent = "Sem conexão: envio quando abrir Com amigos"; });
     }
-    if (s.fim === "vitoria") explodir(); else explodir();
-    const meu = { t: Math.round(s.t*10), c: s.cristais };
-    $("causa").textContent = !primeira ? "Treino: vale a primeira tentativa" : amigo.rival ? registrar(seed, amigo.rival, social.meus[seed]) : "Agora mande pro seu amigo";
-    $("pontos").textContent = fmt(meu); $("unid").textContent = "seu resultado"; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
-    $("copiarFim").hidden = false; $("copiarFim").textContent = amigo.rival ? "Copiar resposta" : "Copiar desafio";
-  }
-  function copiarCodigo() {
-    const txt = codigoDe(amigo.seed), msg = $("copiaMsg");
-    const c = document.createElement("textarea"); c.value = txt; c.className = "campo";
-    const manual = () => { document.body.append(c); c.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} c.remove();
-      msg.textContent = ok ? "Copiado! Cole no WhatsApp." : "Não consegui copiar."; };
-    try { navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Copiado! Cole no WhatsApp."; }, manual); } catch (_) { manual(); }
+    explodir();
+    $("causa").textContent = causa; $("pontos").textContent = fmt(meu); $("unid").textContent = "seu resultado";
+    $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = ""; $("copiarFim").hidden = true;
   }
   /* ---- Mutação: cartas ---- */
   function abrirEscolha() {
@@ -1437,7 +1495,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     try { navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Resultado copiado."; }, manual); } catch (_) { manual(); }
   }
   $("copiarDia").onclick = () => copiarResultado("diaInfo");
-  $("copiarFim").onclick = () => especial === "amigo" ? copiarCodigo() : copiarResultado("copiaMsg");
+  $("copiarFim").onclick = () => copiarResultado("copiaMsg");
   $("desafio").onclick = () => { especial = null; diario = true; faseAtual = null; comecar(); };
   function terminarFase() {
     const venceu = s.fim === "vitoria", f = s.fase;
@@ -1548,17 +1606,18 @@ if (typeof module !== "undefined") module.exports = Eco;
   };
   $("jogar").onclick = () => { especial = null; faseAtual = null; comecar(); };
   $("mutacao").onclick = () => { especial = "mutacao"; faseAtual = null; comecar(); };
-  $("amigosBtn").onclick = () => { abrir("amigos"); $("msgAmigo").textContent = ""; $("codigoAmigo").value = ""; pintarAmigos(); };
-  $("meuNome").onchange = nomear;
-  $("criarDesafio").onclick = () => { if (!nomear()) { $("msgAmigo").textContent = "Escreva seu nome primeiro."; return; }
-    especial = "amigo"; faseAtual = null; amigo = { seed: "a" + Math.random().toString(36).slice(2, 10).padEnd(8, "0"), rival: null }; comecar(); };
-  $("abrirCodigo").onclick = () => {
-    const d = lerDesafio($("codigoAmigo").value), msg = $("msgAmigo");
-    if (!nomear()) { msg.textContent = "Escreva seu nome primeiro."; return; }
-    if (!d) { msg.textContent = "Código inválido ou incompleto."; return; }
-    if (Object.hasOwn(social.meus, d.s)) { msg.textContent = d.n === social.nome ? "Esse é o seu próprio desafio." : registrar(d.s, d, social.meus[d.s]); pintarAmigos(); return; }
-    especial = "amigo"; faseAtual = null; amigo = { seed: d.s, rival: d }; comecar();
+  $("amigosBtn").onclick = () => { abrir("amigos"); atualizar(); };
+  $("atualizar").onclick = () => atualizar();
+  $("qualRank").onclick = e => { if (e.target.dataset.rank) { rank = e.target.dataset.rank; pintarAmigos(); } };
+  $("entrar").onclick = async () => {
+    const nome = $("meuNome").value.trim();
+    if (!/^[A-Za-z0-9À-ÿ_ ]{3,12}$/.test(nome)) return aviso(ERROS.apelido_ruim);
+    if (!conta.token) conta.token = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+    salvarConta(); aviso("Entrando...");
+    try { await rpc("eco_entrar", { p_apelido: nome }); conta.nome = nome; salvarConta(); await atualizar(); } catch (e) { aviso(explicar(e)); }
   };
+  $("adicionar").onclick = () => { const n = $("nomeAmigo").value.trim(); if (!n) return aviso("Escreva o apelido do amigo.");
+    agir("eco_pedir", { p_apelido: n }, r => { $("nomeAmigo").value = ""; return r === "amigos" ? "Agora vocês são amigos." : "Pedido enviado."; }); };
   $("comecarDuelo").onclick = () => { nomesDuelo = ["nomeA", "nomeB"].map((id, i) => $(id).value.trim().slice(0, 10) || "J" + (i + 1)); especial = "duelo"; duelo = null; faseAtual = null; comecar(); };
   $("curto").onclick = () => { especial = "curto"; faseAtual = null; comecar(); };
   $("duelo").onclick = () => abrir("dueloCfg"); $("denovo").onclick = reiniciar; $("continuar").onclick = continuar;
@@ -1584,7 +1643,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
-  document.addEventListener("contextmenu", e => { if (!["codigo","codigoAmigo","nomeA","nomeB","meuNome"].includes(e.target.id)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo"].includes(e.target.id)) e.preventDefault(); });
 
   const MOVE = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] };
   addEventListener("keydown", e => {
