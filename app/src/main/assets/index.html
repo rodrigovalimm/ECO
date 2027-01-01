@@ -207,6 +207,15 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #comecarDuelo,#amigos .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
 #semConta,#comConta{display:contents}
 #semConta[hidden],#comConta[hidden]{display:none}
+#cena .cartao{max-width:420px;padding-top:40px}
+#pular{font-size:15px}
+#retrato{width:96px;height:96px;border-radius:50%;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:center;border:5px solid var(--tinta);box-shadow:0 0 0 5px #3fd8f4;background:#fff}
+#retrato i{width:12px;height:18px;border-radius:9px;background:var(--tinta)}
+#retrato.L{background:var(--sol);box-shadow:0 0 34px 10px rgba(255,200,60,.55)}
+#retrato.E{background:#8e3fe0;box-shadow:0 0 0 5px #f0b8ff,0 0 30px 6px rgba(197,121,255,.6)}
+#retrato.E i{background:#fff;height:10px}
+#fala{font-size:19px;line-height:1.45;min-height:5.8em;background:var(--placa);border:3px solid var(--tinta);border-radius:16px;padding:14px;width:100%;box-sizing:border-box}
+#seguir{background:var(--sol);color:var(--tinta);font-size:22px}
 .tabela{list-style:none;padding:0;width:100%;margin:4px 0}
 .tabela li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--placa);border:3px solid var(--tinta);border-radius:12px;padding:8px 10px;margin-top:8px}
 .tabela li span{text-align:left}.tabela li small{display:block;opacity:.75}
@@ -231,7 +240,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
     </div>
   </div>
   <nav id="barra">
-    <button type="button" id="navAventura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z"/><path d="M8 3v15M16 6v15" stroke="#1b1446" stroke-width="1.6"/></svg><span>Aventura</span></button>
+    <button type="button" id="navAventura"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z"/><path d="M8 3v15M16 6v15" stroke="#1b1446" stroke-width="1.6"/></svg><span>História</span></button>
     <button type="button" id="desafio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1L4 14h7l-1 9 10-14h-7z"/></svg><span>Desafio</span><small></small></button>
     <button type="button" id="amigosBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="4"/><path d="M1 21c0-5 3-8 7.500-8s7.500 3 7.500 8z"/><circle cx="17" cy="9" r="3"/><path d="M16 13c4-.5 7 2 7 6.500h-6c0-3-.5-5-1-6.500z"/></svg><span>Amigos</span><small></small></button>
     <button type="button" id="abrirRoleta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="#1b1446" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#1b1446"/></svg><span>Roleta</span><small id="roletaTxt"></small></button>
@@ -305,7 +314,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   </div>
   <p id="regra"></p>
   <p id="recInicio"></p>
-  <div class="principal"><button type="button" id="aventura">Aventura</button><button type="button" id="jogar">Infinito</button></div>
+  <div class="principal"><button type="button" id="aventura">História</button><button type="button" id="jogar">Infinito</button></div>
   <div class="principal"><button type="button" class="sec" id="mutacao">Mutação</button><button type="button" class="sec" id="curto">Curto-circuito</button></div>
   <div class="principal"><button type="button" class="sec" id="duelo">Passa o eco (2P)</button></div>
   <details><summary>Como jogar</summary>
@@ -364,9 +373,17 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <h2>Mundos</h2><div class="grade" id="listaMundos"></div>
   <button type="button" class="sec" id="voltarMenu">Voltar</button>
 </div></div>
+<div class="tela" id="cena" hidden><div class="cartao">
+  <div id="retrato" aria-hidden="true"><i></i><i></i></div>
+  <h3 id="quem"></h3>
+  <p id="fala" aria-live="polite"></p>
+  <button type="button" id="seguir">Continuar</button>
+  <button type="button" class="sec" id="pular">Pular</button>
+</div></div>
 <div class="tela" id="fases" hidden><div class="cartao">
   <h2 id="nomeMundo"></h2><div class="grade" id="listaFases"></div>
   <p><small>★ vencer · ★★ e ★★★ vencer mais rápido</small></p>
+  <button type="button" class="sec" id="rever">Rever história</button>
   <button type="button" class="sec" id="voltarMundos">Voltar</button>
 </div></div>
 <div class="tela" id="pausa" hidden><div class="cartao">
@@ -419,7 +436,7 @@ const Eco = (() => {
     gelo:    { pilares: [], lamas: [], folga: 2.2, ritmo: 1, gelo: true }
   };
 
-  /* ---- Aventura: tabela de dados ----
+  /* ---- História: tabela de dados ----
      meta: cristais · por/max: um eco a cada "por" cristais, até "max" · pil [x,y,raio] · par [x,y,larg,alt] · lama [x,y,raio]
      cacos [x,y,vx,vy,surge_s] · bolhas [x,y,velocidade,surge_s] · lasers [x,y,comprimento,rad/s,ângulo,surge_s,braços] */
   const MUNDOS = [
@@ -442,10 +459,41 @@ const Eco = (() => {
       { meta: 6,  por: 4, max: 1, dica: "O laser avisa antes de ligar.", par: [[100,400,200,40],[500,810,200,40]], lasers: [[400,240,230,.6,0,1,1]] },
       { meta: 8,  por: 4, max: 1, dica: "Passe atrás do feixe.", par: [[180,380,40,200],[580,670,40,200]], lasers: [[400,240,220,.6,0,1,1],[400,1010,220,-.6,3.14,3,1]] },
       { meta: 10, por: 5, max: 2, dica: "Este laser tem dois braços.", par: [[100,600,180,50],[520,600,180,50],[380,780,40,180]], lasers: [[400,330,260,.55,0,1,2]] },
-      { meta: 14, por: 5, max: 3, dica: "Desafio: máquina a todo vapor!", par: [[90,605,160,40],[550,605,160,40]], lasers: [[400,300,250,.6,0,1,2],[400,950,250,-.6,1.57,3,2]] } ] }
+      { meta: 14, por: 5, max: 3, dica: "Desafio: máquina a todo vapor!", par: [[90,605,160,40],[550,605,160,40]], lasers: [[400,300,250,.6,0,1,2],[400,950,250,-.6,1.57,3,2]] } ] },
+    /* escuro: raio de luz · limite: segundos · vento [força, período] · pocos [x,y,núcleo,força] · espelho: um eco sim, um não, vem refletido · chefe: atraso do Primeiro Eco */
+    { nome: "Caverna", sobre: "No escuro, só se vê de perto.", fases: [
+      { meta: 8,  por: 4, max: 2, escuro: 300, dica: "Sua luz é curta. Lembre por onde passou.", pil: [[200,350,55],[600,900,55]] },
+      { meta: 14, por: 3, max: 4, escuro: 260, dica: "Os cristais brilham no escuro.", pil: [[220,330,55],[580,330,55],[220,920,55],[580,920,55]] },
+      { meta: 15, por: 3, max: 4, escuro: 240, dica: "Algo se arrasta no fundo da caverna.", pil: [[400,380,60],[400,870,60]], bolhas: [[90,90,85,2]] },
+      { meta: 19, por: 3, max: 5, escuro: 220, dica: "Desafio: breu com cacos!", pil: [[180,625,55],[620,625,55]], cacos: [[90,90,160,120,2],[710,1160,-160,-120,8]] } ] },
+    { nome: "Relógio Parado", sobre: "Vença antes do tempo acabar.", fases: [
+      { meta: 13, por: 4, max: 2, limite: 34, dica: "O relógio corre. Vá direto!", pil: [[220,420,55],[580,830,55]] },
+      { meta: 16, por: 3, max: 4, limite: 42, dica: "Pressa não é descuido.", par: [[100,420,220,40],[480,790,220,40]] },
+      { meta: 17, por: 3, max: 4, limite: 46, dica: "O ponteiro também corta.", lasers: [[400,310,240,.7,0,1,2]], pil: [[180,930,50],[620,930,50]] },
+      { meta: 21, por: 3, max: 5, limite: 58, dica: "Desafio: contra o relógio!", pil: [[200,300,50],[600,300,50],[200,950,50],[600,950,50]], cacos: [[90,625,170,120,3]] } ] },
+    { nome: "Vendaval", sobre: "O vento empurra e vira.", fases: [
+      { meta: 8,  por: 4, max: 2, vento: [90,14], dica: "Compense o vento.", pil: [[220,360,55],[580,890,55]] },
+      { meta: 14, por: 3, max: 4, vento: [115,12], dica: "O vento vira aos poucos.", pil: [[400,340,65],[400,910,65]] },
+      { meta: 15, por: 3, max: 4, vento: [125,10], dica: "Cacos voam na ventania.", cacos: [[90,150,170,100,2],[710,1100,-150,-130,6]], pil: [[170,625,50],[630,625,50]] },
+      { meta: 19, por: 3, max: 5, vento: [140,9], dica: "Desafio: olho do furacão!", pil: [[220,330,55],[580,920,55],[580,330,55],[220,920,55]], bolhas: [[90,90,90,3]] } ] },
+    { nome: "Buraco Negro", sobre: "Ele puxa. Não caia.", fases: [
+      { meta: 8,  por: 4, max: 2, pocos: [[400,300,34,130]], dica: "Quanto mais perto, mais ele puxa." },
+      { meta: 14, por: 3, max: 4, pocos: [[220,330,32,135],[580,920,32,135]], dica: "Dois poços. Passe pelo meio." },
+      { meta: 15, por: 3, max: 4, pocos: [[400,310,36,155]], dica: "Use o puxão para fazer curva.", pil: [[200,900,55],[600,900,55]], bolhas: [[90,1160,85,3]] },
+      { meta: 19, por: 3, max: 5, pocos: [[170,625,30,140],[630,625,30,140]], dica: "Desafio: entre dois abismos!", pil: [[400,280,55],[400,970,55]], cacos: [[90,90,160,140,2]] } ] },
+    { nome: "Espelhos", sobre: "Seus ecos vêm dos dois lados.", fases: [
+      { meta: 8,  por: 3, max: 2, espelho: true, dica: "O eco com borda rosa anda ao contrário." },
+      { meta: 15, por: 3, max: 4, espelho: true, dica: "Pense no outro lado.", par: [[380,220,40,220],[380,810,40,220]] },
+      { meta: 17, por: 3, max: 5, espelho: true, dica: "O meio é o lugar mais perigoso.", pil: [[180,420,55],[620,420,55],[180,830,55],[620,830,55]] },
+      { meta: 20, por: 3, max: 6, espelho: true, dica: "Desafio: labirinto de reflexos!", pil: [[400,340,60],[400,910,60]], lasers: [[400,1090,190,.6,0,3,1]] } ] },
+    { nome: "O Primeiro Eco", sobre: "Ele nunca fica para trás.", fases: [
+      { meta: 9,  por: 4, max: 2, chefe: 1.6, dica: "O Primeiro Eco vem logo atrás de você.", pil: [[200,360,55],[600,890,55]] },
+      { meta: 15, por: 3, max: 4, chefe: 1.6, escuro: 260, dica: "Ele conhece o escuro.", pil: [[400,360,55],[400,890,55]] },
+      { meta: 16, por: 3, max: 4, chefe: 1.5, vento: [100,11], pocos: [[400,300,30,125]], dica: "Tudo o que você já venceu volta." },
+      { meta: 21, por: 3, max: 6, chefe: 1.4, espelho: true, dica: "Último desafio: encare a si mesmo.", pil: [[180,300,50],[620,300,50],[180,950,50],[620,950,50]] } ] }
   ];
   const FASES = MUNDOS.flatMap((w, mu) => w.fases.map((f, n) => ({ ...f, mundo: mu, n, gelo: !!w.gelo })));
-  const AVISO_P = 1.5, RC_CACO = 17, R_BOLHA = 26, R_PIVO = 34, LONGE_NASCER = 260;
+  const ALCANCE = 330, AVISO_P = 1.5, RC_CACO = 17, R_BOLHA = 26, R_PIVO = 34, LONGE_NASCER = 260;
   const estrelas = (t, meta) => t <= meta*3 ? 3 : t <= meta*4.5 ? 2 : 1;
 
   /* ponto do retângulo mais próximo e normal para fora */
@@ -514,6 +562,8 @@ const Eco = (() => {
       s.perigos = [
         ...(f.cacos || []).map(([x, y, vx, vy, em]) => ({ tipo: "caco", x, y, vx, vy, em, r: RC_CACO, aviso: AVISO_P, armado: false, visivel: false })),
         ...(f.bolhas || []).map(([x, y, vel, em]) => ({ tipo: "bolha", x, y, vel, em, r: R_BOLHA, aviso: AVISO_P, armado: false, visivel: false }))];
+      s.limite = f.limite;
+      if (f.chefe) s.ecos.push({ atraso: f.chefe*s.d.ATRASO/C.ATRASO, r: 29, marca: "★", x: 0, y: 0, visivel: false, aviso: C.AVISO });
       s.lasers = (f.lasers || []).map(([x, y, len, w, a0, em, n]) => ({ x, y, len, w, a0, em, n, aviso: AVISO_P, armado: false, visivel: false }));
     }
     s.cristal = novoCristal(s);
@@ -560,14 +610,14 @@ const Eco = (() => {
     return s;
   }
   function vidaCristal(s) {
-    if (s.fase || s.ecos.length < s.d.MAX_ECOS) return Infinity;   // Aventura: o cristal não expira
+    if (s.fase || s.ecos.length < s.d.MAX_ECOS) return Infinity;   // História: o cristal não expira
     return Math.max(s.d.VIDA_MIN, s.d.VIDA * Math.pow(0.92, s.extra));
   }
   function novoCristal(s) {
     if (s.lista) return { ...s.lista[s.cristais], vida: Infinity, resta: Infinity };
     const m = 40;
     let x, y, i = 0;
-    const noPilar = () => s.m.pilares.find(([px, py, pr]) => Math.hypot(x - px, y - py) < pr + C.RC + 14);
+    const noPilar = () => [...s.m.pilares, ...((s.fase && s.fase.pocos) || []).map(([px, py, n]) => [px, py, n + 60])].find(([px, py, pr]) => Math.hypot(x - px, y - py) < pr + C.RC + 14);
     const naParede = () => (s.m.paredes || []).some(q => contraRet(x, y, C.RJ + 8, q));
     const ruim = () => noPilar() || naParede() || Math.hypot(x - s.x, y - s.y) < 220 || s.ecos.some(e => e.visivel && Math.hypot(x - e.x, y - e.y) < 90);
     do { x = m + s.rng()*(C.L - 2*m); y = m + s.rng()*(C.A - 2*m); }
@@ -595,6 +645,12 @@ const Eco = (() => {
     const k = s.m.gelo ? Math.min(1, 3*dt) : 1;
     s.vx += (dx*vel - s.vx)*k; s.vy += (dy*vel - s.vy)*k;
     let x = s.x + s.vx*dt, y = s.y + s.vy*dt;
+    const vento = s.fase && s.fase.vento;
+    if (vento) { const a = s.t*Math.PI*2/vento[1]; x += Math.cos(a)*vento[0]*dt; y += Math.sin(a)*vento[0]*dt; }
+    for (const [px, py, , forca] of (s.fase && s.fase.pocos) || []) {
+      const d = Math.hypot(px - x, py - y);
+      if (d > 1 && d < ALCANCE) { const v = forca*(1 - d/ALCANCE)*1.6*dt; x += (px - x)/d*v; y += (py - y)/d*v; }
+    }
     for (const [px, py, pr] of s.m.pilares) {
       const d = Math.hypot(x - px, y - py), min = pr + C.RJ;
       if (d < min) { x = px + (x - px)/(d || 1)*min; y = py + (y - py)/(d || 1)*min; }
@@ -611,6 +667,8 @@ const Eco = (() => {
     if (s.x !== x) s.vx = 0;
     if (s.y !== y) s.vy = 0;
     s.hist.push({ t: s.t, x: s.x, y: s.y });
+    for (const [px, py, nucleo] of (s.fase && s.fase.pocos) || [])
+      if (Math.hypot(s.x - px, s.y - py) < nucleo + C.RJ - 6) { s.fim = "poco"; s.golpe = { x: px, y: py, r: nucleo }; return; }
     const corte = s.t - s.d.ATRASO*s.d.MAX_ECOS - 2.5;   // inclui o rastro da morte
     while (!s.duelo && !s.guarda && s.hist.length > 2 && s.hist[1].t < corte) s.hist.shift();
 
@@ -644,7 +702,7 @@ const Eco = (() => {
 
     if (s.curto) curtoCircuito(s);
     if (s.fase) { perigos(s, dt); if (s.fim) return; }
-    if (s.limite && s.t >= s.limite) { s.fim = "turno"; return; }
+    if (s.limite && s.t >= s.limite) { s.fim = s.fase ? "tempo" : "turno"; return; }
 
     const c = s.cristal;
     if (Math.hypot(c.x - s.x, c.y - s.y) < C.RJ + C.RC) {
@@ -655,7 +713,7 @@ const Eco = (() => {
       else if (s.cristais % s.por === 0 && s.mutacao) { s.pendente = true; s.eventos.push({ tipo: "escolha" }); }
       else if (s.cristais % s.por === 0)
         { let k = 1; while (s.ecos.some(e => e.atraso === s.d.ATRASO*k)) k++;   // menor vaga livre
-        s.ecos.push({ atraso: s.d.ATRASO*k, x: 0, y: 0, visivel: false, aviso: C.AVISO }); }
+        s.ecos.push({ atraso: s.d.ATRASO*k, espelho: !!(s.fase && s.fase.espelho) && k % 2 === 1, x: 0, y: 0, visivel: false, aviso: C.AVISO }); }
       if (s.fase && s.cristais >= s.fase.meta) { s.fim = "vitoria"; return; }
       s.cristal = novoCristal(s);
     } else if ((c.resta -= dt) <= 0) {
@@ -689,7 +747,7 @@ const Eco = (() => {
     let r = Math.min(Math.max(dt, 0), C.DT_MAX);
     while (r > 1e-9 && !s.fim && !s.pendente) { const h = Math.min(C.PASSO, r); passo(s, dx, dy, h); r -= h; }
   }
-  return { MUTACOES, mutar, sortear, CHANCES, GARANTIA, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
+  return { ALCANCE, MUTACOES, mutar, sortear, CHANCES, GARANTIA, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
 })();
 if (typeof module !== "undefined") module.exports = Eco;
 </script>
@@ -765,15 +823,21 @@ if (typeof module !== "undefined") module.exports = Eco;
   const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (_) {} };
   const pintarSaldo = () => { for (const e of document.querySelectorAll("[data-saldo]")) e.textContent = dados.moedas; };
 
-  /* Aventura: estrelas por fase (0 = não vencida) */
+  /* História: estrelas por fase (0 = não vencida) */
   const { MUNDOS, FASES } = Eco;
   const TEMAS = [
     { cor: "#4ef0ff", fundo: "#070817", arena: "#0d1030", grade: "#1a1f4d", b1: "rgba(90,60,220,.16)", b2: "rgba(30,150,200,.12)", obs: "#39427a", borda: "#aab6ff" },
     { cor: "#b8ecff", fundo: "#06121f", arena: "#12324a", grade: "#1f4a66", b1: "rgba(180,230,255,.16)", b2: "rgba(90,170,255,.14)", obs: "#5d93b8", borda: "#e6f8ff" },
     { cor: "#a6e05a", fundo: "#08110a", arena: "#132418", grade: "#213a26", b1: "rgba(130,190,40,.14)", b2: "rgba(40,150,110,.14)", obs: "#3f5a2c", borda: "#b9d98a" },
-    { cor: "#ffa34d", fundo: "#120d0b", arena: "#211a19", grade: "#3a2d28", b1: "rgba(255,120,40,.12)", b2: "rgba(200,60,60,.10)", obs: "#5a4a44", borda: "#ffb35c" }];
-  /* fundos que se alternam: a cada fase na Aventura, a cada 5 cristais nos outros modos */
-  const CENARIOS = [...TEMAS.map((t, i) => ({ ...t, desenho: ["grade", "diagonais", "pontos", "ondas"][i] })),
+    { cor: "#ffa34d", fundo: "#120d0b", arena: "#211a19", grade: "#3a2d28", b1: "rgba(255,120,40,.12)", b2: "rgba(200,60,60,.10)", obs: "#5a4a44", borda: "#ffb35c" },
+    { cor: "#ffd27a", fundo: "#05040a", arena: "#17122a", grade: "#2c2350", b1: "rgba(255,190,90,.10)", b2: "rgba(120,80,220,.12)", obs: "#4a3d72", borda: "#c9b0ff" },
+    { cor: "#ffe066", fundo: "#141006", arena: "#2b2310", grade: "#4d3f1c", b1: "rgba(255,210,80,.14)", b2: "rgba(255,140,40,.10)", obs: "#7a6430", borda: "#ffe08a" },
+    { cor: "#7ff0d8", fundo: "#041416", arena: "#0b2d33", grade: "#155058", b1: "rgba(120,255,230,.14)", b2: "rgba(60,140,255,.14)", obs: "#25707a", borda: "#b5fff0" },
+    { cor: "#c08bff", fundo: "#040208", arena: "#120a24", grade: "#271848", b1: "rgba(160,60,255,.16)", b2: "rgba(255,70,170,.10)", obs: "#3c2768", borda: "#c59bff" },
+    { cor: "#ff9ad5", fundo: "#160a14", arena: "#2a1630", grade: "#4c2a58", b1: "rgba(255,150,220,.16)", b2: "rgba(150,220,255,.14)", obs: "#7a4a86", borda: "#ffd0ee" },
+    { cor: "#ff5a7a", fundo: "#10030a", arena: "#220914", grade: "#451126", b1: "rgba(255,40,90,.18)", b2: "rgba(120,40,200,.14)", obs: "#64203a", borda: "#ff8ea8" }];
+  /* fundos que se alternam: a cada fase na História, a cada 5 cristais nos outros modos */
+  const CENARIOS = [...TEMAS.map((t, i) => ({ ...t, desenho: ["grade", "diagonais", "pontos", "ondas"][i % 4] })),
     { fundo: "#160a1c", arena: "#2a1233", grade: "#53265c", b1: "rgba(255,110,90,.20)", b2: "rgba(255,190,60,.12)", obs: "#6b3a6e", borda: "#ffb08a", desenho: "ondas" },
     { fundo: "#031214", arena: "#07282c", grade: "#11494d", b1: "rgba(40,220,190,.16)", b2: "rgba(30,110,220,.16)", obs: "#1d6468", borda: "#8ff0df", desenho: "pontos" },
     { fundo: "#170710", arena: "#2c0d1f", grade: "#561d3b", b1: "rgba(255,80,160,.18)", b2: "rgba(150,60,230,.14)", obs: "#712a50", borda: "#ff9cc8", desenho: "diagonais" },
@@ -797,7 +861,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       dados.moedas = v.moedas;
       for (const k of ["volMus", "volFx"]) if (inteiro(v[k], 100)) dados[k] = v[k];
       if (v.ultimo === "aventura") dados.ultimo = v.ultimo;
-    } else {   // migração: credita o que já foi conquistado na Aventura
+    } else {   // migração: credita o que já foi conquistado na História
       dados.moedas = estr.reduce((a, n) => a + (n ? 20 + 15*n : 0), 0);
       gravar();
     }
@@ -818,8 +882,8 @@ if (typeof module !== "undefined") module.exports = Eco;
   const CHAVES_REC = Object.keys(NOMES).flatMap(d => Object.keys(REGRAS).map(m => (d === "normal" ? "eco.recorde2" : "eco.recorde2." + d) + (m === "aberto" ? "" : "@" + m)));
   const recDe = k => { let v = 0; try { v = parseInt(localStorage.getItem(k), 10) || 0; } catch (_) {} return Math.max(v, memoria[k] || 0); };
   const FEITOS = {
-    coroa: ["Ganhe as 48 estrelas da Aventura", () => estr.reduce((a, b) => a + b, 0) >= 48],
-    aurora: ["Vença as 16 fases da Aventura", () => estr.every(n => n > 0)],
+    coroa: ["Ganhe as 48 estrelas da História", () => estr.reduce((a, b) => a + b, 0) >= 48],
+    aurora: ["Vença os 4 primeiros mundos", () => estr.slice(0, 16).every(n => n > 0)],
     cometa: ["Faça 300 pontos no Difícil", () => CHAVES_REC.some(k => k.startsWith("eco.recorde2.dificil") && recDe(k) >= 300)],
     synth: ["Faça 200 pontos em cada um dos 4 mapas", () => Object.keys(REGRAS).every(m => CHAVES_REC.some(k => (m === "aberto" ? !k.includes("@") : k.endsWith("@" + m)) && recDe(k) >= 200))] };
   const ITENS = {};
@@ -902,7 +966,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       $("itens").append(b);
     }
     const it = ITENS[visto], livre = possui(visto), a = $("acao"), preco = PRECOS[it.rar];
-    $("como").textContent = it.nome + (RARIDADE[it.rar] ? " · " + RARIDADE[it.rar] : "") + ". " + (livre ? (it.tipo === "tema" && it.id === "original" ? "Cada mundo da Aventura tem as suas cores." : "")
+    $("como").textContent = it.nome + (RARIDADE[it.rar] ? " · " + RARIDADE[it.rar] : "") + ". " + (livre ? (it.tipo === "tema" && it.id === "original" ? "Cada mundo da História tem as suas cores." : "")
       : comoObter(it) + "." + (preco && dados.moedas < preco ? " Faltam " + (preco - dados.moedas) + "." : ""));
     a.hidden = !livre && !preco;
     a.textContent = livre ? (equipado(it) ? "Equipado" : "Equipar") : "Comprar · " + preco;
@@ -919,7 +983,7 @@ if (typeof module !== "undefined") module.exports = Eco;
 
   /* ---- missões diárias (data local) e roleta ---- */
   const MISSOES = { cristais: ["Colete 25 cristais", 25], raspoes: ["Faça 8 raspões", 8], partidas: ["Termine 3 partidas", 3],
-    pontos: ["Faça 60 pontos numa partida do Infinito", 60], fase: ["Vença 1 fase da Aventura", 1] };
+    pontos: ["Faça 60 pontos numa partida do Infinito", 60], fase: ["Vença 1 fase da História", 1] };
   const hoje = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
   const doDia = d => Object.keys(MISSOES).map(k => [soma(d + k + d), k]).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, 3).map(x => x[1]);
   const giros = () => Math.max(0, Math.min(5, dados.giros - dados.usados));
@@ -1192,16 +1256,54 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("listaMundos").textContent = "";
     MUNDOS.forEach((m, i) => {
       const livre = liberada(i*4), total = estr.slice(i*4, i*4 + 4).reduce((a, b) => a + b, 0);
-      cartaoGrade("listaMundos", TEMAS[i].cor, (i + 1) + ". " + m.nome + "<small>" + (livre ? m.sobre : "Vença o mundo anterior.") + "</small><b>" + (livre ? "★ " + total + "/12" : "🔒") + "</b>", livre, () => verFases(i));
+      cartaoGrade("listaMundos", TEMAS[i].cor, (i + 1) + ". " + m.nome + "<small>" + (livre ? m.sobre : "Vença o mundo anterior.") + "</small><b>" + (livre ? "★ " + total + "/12" : "🔒") + "</b>", livre, () => abrirMundo(i));
     });
     mostrar("mundos");
   }
+  /* ---- história: L = Lume, P = Pingo, E = Primeiro Eco ---- */
+  const NOMES_CENA = { L: "Lume", P: "Pingo", E: "Primeiro Eco" };
+  const HISTORIA = [
+    [["L Acorde, Pingo! O Sino do mundo quebrou.", "P Que barulho é esse atrás de mim?", "L Seus ecos. Cada passo seu volta. Junte os cristais, mas não toque neles."],
+     ["L O primeiro pedaço do Sino!", "P Vi alguém me olhando de longe. Era... eu?"]],
+    [["L A Geleira guarda o que foi esquecido.", "P Está escorregando!", "L Aqui é difícil parar. E mais difícil voltar atrás."],
+     ["L O gelo trincou. Havia um nome escrito nele.", "P Estava apagado. Começava com... Pri?"]],
+    [["L No Pântano, as memórias pesam.", "P As bolhas estão me seguindo.", "L São mágoas. Leve-as para longe e siga em frente."],
+     ["P Lume, os ecos querem me machucar?", "L Acho que não. Eles só não sabem fazer outra coisa além de repetir."]],
+    [["L Aqui fabricaram o Sino.", "P E esses lasers?", "L Guardas antigos. Ninguém os avisou que o turno acabou."],
+     ["L Metade do Sino está inteira de novo!", "E Você está consertando o que me deixou para trás.", "P Quem disse isso?"]],
+    [["E Venha. No escuro ninguém vê por onde andou.", "P Lume, sua luz...", "L Está fraca. Confie na memória do caminho."],
+     ["P Ele sabia meu nome.", "L Ele esteve com você desde o começo, Pingo."]],
+    [["L Neste lugar o tempo parou quando o Sino quebrou.", "E Fique parado comigo. Nada muda, nada dói.", "P Parado eu sumo. Vamos!"],
+     ["L O relógio voltou a andar.", "E Você sempre tem pressa de ir embora..."]],
+    [["L O Vendaval leva o que a gente não segura.", "P Então segure firme, Lume!"],
+     ["L O vento trouxe uma lembrança: seu primeiro passo.", "P Eu estava com medo. E saí correndo."]],
+    [["L Cuidado. Esse buraco engole som, luz e coragem.", "E Foi aqui que você me largou.", "P Eu não sabia que você tinha ficado."],
+     ["P Ele é o meu primeiro eco, não é?", "L É o seu primeiro medo. O que nunca foi ouvido."]],
+    [["L Nos Espelhos, o passado anda ao contrário.", "E Olhe bem. Qual de nós dois é o de verdade?", "P Os dois. Mas só um está andando."],
+     ["L Falta um único pedaço.", "P E ele está com o Primeiro Eco."]],
+    [["E Se o Sino tocar, eu desapareço.", "P Quem disse?", "E Então me alcance. Ou me deixe alcançar você.", "L Último caminho, Pingo. Use tudo o que aprendeu."],
+     ["P Não vim te apagar. Vim te buscar.", "E ...você voltou por mim?", "P Anda comigo. Um passo atrás já está bom.", "L Ouçam! O Sino tocou. E desta vez, o eco é bonito."]]];
+  let fila = [], depois = null;
+  const lidas = () => { try { const v = JSON.parse(localStorage.getItem("eco.historia")); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  function proximaFala() {
+    const f = fila.shift();
+    if (!f) return depois();
+    $("retrato").className = f[0]; $("quem").textContent = NOMES_CENA[f[0]]; $("fala").textContent = f.slice(2);
+  }
+  function contar(falas, fim) { fila = falas.slice(); depois = fim; modo = "cena"; faseAtual = null; limpar(); s = Eco.novo(Math.random, dif, mapa); mostrar("cena"); proximaFala(); }
+  function abrirMundo(mu) {
+    const vistas = lidas();
+    if (vistas.includes(mu)) return verFases(mu);
+    try { localStorage.setItem("eco.historia", JSON.stringify([...vistas, mu])); } catch (_) {}
+    contar(HISTORIA[mu][0], () => verFases(mu));
+  }
+  const fimDoMundo = mu => contar(HISTORIA[mu][1], () => mu + 1 < MUNDOS.length ? abrirMundo(mu + 1) : verMundos());
   function verFases(mu) {
     diario = false; modo = "fases"; mundoVisto = mu; faseAtual = mu*4; limpar(); s = nova();
     $("nomeMundo").textContent = MUNDOS[mu].nome; $("listaFases").textContent = "";
     MUNDOS[mu].fases.forEach((f, n) => {
       const i = mu*4 + n;
-      cartaoGrade("listaFases", TEMAS[mu].cor, (n === 3 ? "Desafio" : "Fase " + (n + 1)) + "<small>" + f.meta + " cristais</small><b>" + (liberada(i) ? marcas(estr[i]) : "🔒") + "</b>",
+      cartaoGrade("listaFases", TEMAS[mu].cor, (n === 3 ? "Desafio" : "Fase " + (n + 1)) + "<small>" + f.meta + " cristais" + (f.limite ? " · " + f.limite + " s" : "") + "</small><b>" + (liberada(i) ? marcas(estr[i]) : "🔒") + "</b>",
         liberada(i), () => { faseAtual = i; comecar(); });
     });
     mostrar("fases");
@@ -1214,9 +1316,13 @@ if (typeof module !== "undefined") module.exports = Eco;
   const proximaPendente = () => { const i = estr.findIndex(n => !n); return i < 0 ? FASES.length - 1 : i; };
   function pintarRapido() {
     const i = proximaPendente();
-    $("rapidoInfo").textContent = (dados.ultimo === "aventura" ? "Aventura · " + MUNDOS[FASES[i].mundo].nome + " " + (i % 4 + 1) : "Infinito · " + REGRAS[mapa][0]) + " · " + NOMES[dif];
+    $("rapidoInfo").textContent = (dados.ultimo === "aventura" ? "História · " + MUNDOS[FASES[i].mundo].nome + " " + (i % 4 + 1) : "Infinito · " + REGRAS[mapa][0]) + " · " + NOMES[dif];
   }
-  function jogarRapido() { especial = null; diario = false; faseAtual = dados.ultimo === "aventura" ? proximaPendente() : null; comecar(); }
+  function jogarRapido() {
+    especial = null; diario = false; faseAtual = dados.ultimo === "aventura" ? proximaPendente() : null;
+    if (faseAtual !== null && !lidas().includes(FASES[faseAtual].mundo)) return abrirMundo(FASES[faseAtual].mundo);
+    comecar();
+  }
   pintarRapido(); pintarInicio();
   function guardarRec() {   // Infinito abandonado pela pausa também vale recorde
     if (modo !== "pausa" || faseAtual !== null || diario) return;
@@ -1372,7 +1478,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       return;
     }
     const mu = s.fase ? s.fase.mundo : -1;
-    const v = mu < 0 ? { baixo: BAIXO, tom: 0, tempo: .3, onda: "triangle", vol: .022 } : VARIACOES[mu];
+    const v = mu < 0 ? { baixo: BAIXO, tom: 0, tempo: .3, onda: "triangle", vol: .022 } : VARIACOES[mu % VARIACOES.length];
     while (proxima < audio.currentTime + .2) {
       const c = Math.floor(passoM/8) % 4, i = passoM % 8;
       if (i === 0) nota(v.baixo[c] + v.tom, proxima, v.tempo*7.6, "sine", .07);
@@ -1426,7 +1532,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function soltar() { joy = null; }
 
-  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
+  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["cena","escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
   function comecar() {
     ligarAudio();
     $("copiarFim").textContent = "Copiar resultado";
@@ -1477,7 +1583,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("moedasFim").innerHTML = '<i class="moeda"></i><b>+' + s.moedas + "</b> moedas<small>" + partes.join(" · ") + " · saldo " + dados.moedas + "</small>";
   }
   const CAUSAS = { eco: "Seu eco alcançou você.", fenda: "Você ficou parado e a fenda o engoliu.", caco: "Um caco de gelo atingiu você.",
-    bolha: "Uma bolha do pântano pegou você.", laser: "O laser cortou seu caminho." };
+    bolha: "Uma bolha pegou você.", tempo: "O tempo acabou.", poco: "O buraco negro engoliu você.", laser: "O laser cortou seu caminho." };
   function explodir() {
     faiscas(s.x, s.y, "#ff6ad5", 110, 420); onda(s.x, s.y, "#ff6ad5", 260, .7); onda(s.x, s.y, "#ffffff", 150, .5); tremor = .6; tom(220, 40, .7, "sawtooth", .12);
   }
@@ -1532,10 +1638,10 @@ if (typeof module !== "undefined") module.exports = Eco;
       ganhar(premio + bonus);
       estr[faseAtual] = Math.max(estr[faseAtual], n);
       try { localStorage.setItem("eco.aventura", JSON.stringify(estr)); } catch (_) {}
-      $("causa").textContent = ultima ? "Aventura concluída!" : f.n === 3 ? "Mundo concluído!" : "Fase concluída!";
+      $("causa").textContent = ultima ? "História concluída!" : f.n === 3 ? "Mundo concluído!" : "Fase concluída!";
       $("pontos").textContent = marcas(n); $("pontos").classList.add("medalhas");
       $("unid").textContent = n === 3 ? "Perfeito!" : (n + 1) + " estrelas: até " + Math.floor(f.meta*(n === 2 ? 3 : 4.5)) + " s";
-      $("proxima").hidden = ultima;
+      $("proxima").hidden = false; $("proxima").textContent = f.n === 3 ? "Continuar história" : "Próxima";
       faiscas(s.x, s.y, "#54f5c0", 120, 420); onda(s.x, s.y, "#ffd166", 260, .7);
       [523, 659, 784, 1047].forEach((q, i) => setTimeout(() => tom(q, q, .25, "triangle"), i*110));
     } else {
@@ -1549,7 +1655,11 @@ if (typeof module !== "undefined") module.exports = Eco;
   const reiniciar = () => { if (podeReiniciar()) comecar(); };
   const toqueLivre = () => { if (s.fim !== "vitoria" && especial !== "duelo") reiniciar(); };   // na vitória, só pelos botões
   $("fim").addEventListener("pointerdown", e => { if (e.target.closest("button")) return; e.preventDefault(); toqueLivre(); });
-  const proximaFase = () => { if (podeReiniciar() && faseAtual !== null && faseAtual < FASES.length - 1) { faseAtual++; comecar(); } };
+  const proximaFase = () => {
+    if (!podeReiniciar() || faseAtual === null) return;
+    if (FASES[faseAtual].n === 3) return fimDoMundo(FASES[faseAtual].mundo);
+    faseAtual++; comecar();
+  };
   $("menu").onclick = () => { if (podeReiniciar()) irMenu(); };
   $("proxima").onclick = proximaFase;
   $("aventura").onclick = verMundos; $("voltarMenu").onclick = irMenu; $("navAventura").onclick = verMundos; $("voltarMundos").onclick = verMundos;
@@ -1557,6 +1667,8 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("rapido").onclick = jogarRapido;
   for (const [b, id] of [["abrirModos","modos"],["abrirColecao","colecao"],["abrirAjustes","ajustes"],["abrirRoleta","roleta"],["abrirMissoes","telaMissoes"]]) $(b).onclick = () => abrir(id);
   for (const b of document.querySelectorAll(".voltar")) b.onclick = irMenu;
+  $("seguir").onclick = proximaFala; $("pular").onclick = () => { fila = []; depois(); };
+  $("rever").onclick = () => { const mu = mundoVisto, venceu = estr[mu*4 + 3] > 0; contar([...HISTORIA[mu][0], ...(venceu ? HISTORIA[mu][1] : [])], () => verFases(mu)); };
   for (const k of ["volFx"]) {
     const e = $(k), pinta = () => { e.value = dados[k]; $(k + "N").textContent = dados[k] + "%"; };
     e.oninput = () => { dados[k] = +e.value; pinta(); gravar(); ligarAudio(); };
@@ -1580,7 +1692,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       if (!m || soma(m[1]) !== m[2]) return null;
       const o = JSON.parse(atob(m[1]));
       if (!o || o.v !== VERSAO || !inteiro(o.moedas) || !inteiro(o.volMus, 100) || !inteiro(o.volFx, 100)) return null;
-      if (!Array.isArray(o.estr) || o.estr.length !== FASES.length || !o.estr.every(n => inteiro(n, 3))) return null;
+      if (!Array.isArray(o.estr) || o.estr.length < 16 || o.estr.length > FASES.length || !o.estr.every(n => inteiro(n, 3))) return null;
       if (!o.recs || typeof o.recs !== "object" || Array.isArray(o.recs) || !Object.entries(o.recs).every(([k, v]) => CHAVES_REC.includes(k) && inteiro(v))) return null;
       if (typeof o.skin !== "string" || !Object.hasOwn(SKINS, o.skin)) return null;
       if (!Object.keys(EXTRAS).every(k => o[k] === undefined || EXTRAS[k](o[k]))) return null;
@@ -1592,7 +1704,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       memoria[k] = v; melhor = Math.max(melhor, v);
       try { localStorage.setItem(k, String(v)); } catch (_) {}
     }
-    estr = estr.map((n, i) => Math.max(n, o.estr[i]));
+    estr = estr.map((n, i) => Math.max(n, o.estr[i] || 0));
     /* compras: o saldo é o maior total ganho menos tudo que foi comprado, para importar não devolver moedas gastas */
     const gasto = l => [...new Set(l)].reduce((a, id) => a + PRECOS[ITENS[id].rar], 0);
     const giroPago = o.gr || 0;
@@ -1678,7 +1790,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       e.preventDefault();
       if (modo === "inicio") jogarRapido();
       else if (modo === "modos") comecar();
-      else if (podeReiniciar()) s.fim === "vitoria" && faseAtual !== null && faseAtual < FASES.length - 1 ? proximaFase() : comecar();
+      else if (podeReiniciar()) s.fim === "vitoria" && faseAtual !== null ? proximaFase() : comecar();
       else if (modo === "pausa") continuar();
     }
     if (e.code === "Escape") {
@@ -1736,7 +1848,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     const px = Math.max(96, 14 + g.measureText(placar).width + 16);
     for (let i = 0; jogando && !s.duelo && i < s.d.MAX_ECOS; i++) { circulo(px + i*11, hudY, 4); g.fillStyle = i < s.ecos.length ? "#c579ff" : "#252a52"; g.fill(); }
 
-    if (jogando && s.fase) { g.font = "14px Fredoka, system-ui, sans-serif"; g.fillStyle = "#c5d0ee"; g.fillText(Math.floor(s.t) + " s", px + s.d.MAX_ECOS*11 + 6, hudY); }
+    if (jogando && s.fase) { g.font = "14px Fredoka, system-ui, sans-serif"; g.fillStyle = s.limite && s.limite - s.t < 10 ? "#ff7b8e" : "#c5d0ee"; g.fillText(s.limite ? "⏱ " + Math.max(0, Math.ceil(s.limite - s.t)) : Math.floor(s.t) + " s", px + s.d.MAX_ECOS*11 + 6, hudY); }
 
     const morto = modo === "fim" && s.fim !== "vitoria" && s.fim !== "turno", desde = morto ? performance.now() - fimEm : 0;
     const t = tremor > 0 && !calmo.matches && !(morto && desde < 500) ? tremor*14 : 0;
@@ -1777,6 +1889,22 @@ if (typeof module !== "undefined") module.exports = Eco;
       g.save(); g.beginPath(); g.rect(x, y, w, a); g.clip(); g.globalAlpha = .3; g.lineWidth = 9; g.beginPath();
       for (let k = -a; k < w; k += 34) { g.moveTo(x + k, y + a); g.lineTo(x + k + a, y); }
       g.stroke(); g.restore();
+    }
+
+    for (const [x, y, n] of (s.fase && s.fase.pocos) || []) {
+      brilho(x, y, Eco.ALCANCE*.55, "rgba(160,70,255,.30)");
+      g.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { const k = (relogio*.5 + i/4) % 1; g.globalAlpha = k*.8; g.strokeStyle = "#c59bff"; g.beginPath(); g.arc(x, y, n + (1 - k)*120, relogio*2 + i, relogio*2 + i + 4); g.stroke(); }
+      g.globalAlpha = 1; circulo(x, y, n); g.fillStyle = "#000"; g.fill(); g.strokeStyle = "#ff7bd0"; g.stroke();
+    }
+    if (s.fase && s.fase.vento) {
+      const [forca, periodo] = s.fase.vento, a = s.t*Math.PI*2/periodo, ux = Math.cos(a), uy = Math.sin(a);
+      g.strokeStyle = "rgba(190,255,240,.28)"; g.lineWidth = 3; g.beginPath();
+      for (let i = 0; i < 26; i++) {
+        const x = (((i*317 + relogio*ux*forca*2) % C.L) + C.L) % C.L, y = (((i*211 + relogio*uy*forca*2) % C.A) + C.A) % C.A;
+        g.moveTo(x, y); g.lineTo(x + ux*42, y + uy*42);
+      }
+      g.stroke();
     }
 
     /* cristal */
@@ -1821,12 +1949,12 @@ if (typeof module !== "undefined") module.exports = Eco;
       if (!avisando) brilho(e.x, e.y, 34, "rgba(197,121,255,.5)");
       circulo(e.x, e.y, e.r || C.RE);
       if (!avisando) { g.fillStyle = e.dono ? COR_J[e.dono - 1] : "#8e3fe0"; g.fill(); }
-      g.strokeStyle = "#f0b8ff"; g.lineWidth = 3; g.setLineDash(avisando ? [5,5] : []); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = e.espelho ? "#ff6ab0" : "#f0b8ff"; g.lineWidth = e.espelho ? 5 : 3; g.setLineDash(avisando ? [5,5] : []); g.stroke(); g.setLineDash([]);
       g.fillStyle = "#fff"; g.font = "15px Lilita, system-ui, sans-serif"; g.textAlign = "center"; g.save(); g.translate(e.x, e.y); if (deitado) g.rotate(Math.PI/2); g.fillText(e.dono ? nomesDuelo[e.dono - 1].slice(0, 2) : e.marca || Math.round(e.atraso/s.d.ATRASO), 0, 1); g.restore();
       g.globalAlpha = 1;
     });
 
-    /* perigos da Aventura: tracejado = avisando (inofensivo); cheio = letal */
+    /* perigos da História: tracejado = avisando (inofensivo); cheio = letal */
     const pisc = Math.floor(relogio*10) % 2;
     for (const p of s.perigos) {
       if (!p.visivel) continue;
@@ -1865,6 +1993,12 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (s.duelo && duelo) { circulo(s.x, s.y, C.RJ + 9); g.strokeStyle = COR_J[vez()]; g.lineWidth = 5; g.stroke(); }
     brilho(s.x, s.y, 44, SKINS[skin][2] + "70");
     desenhaSkin(g, skin, s.x, s.y, C.RJ, relogio*1.5);
+    if (s.fase && s.fase.escuro && modo !== "fim") {
+      const r = s.fase.escuro, luz = g.createRadialGradient(s.x, s.y, r*.55, s.x, s.y, r);
+      luz.addColorStop(0, "rgba(3,2,10,0)"); luz.addColorStop(1, "rgba(3,2,10,.97)");
+      g.fillStyle = luz; g.fillRect(0, 0, C.L, C.A);
+      const k = s.cristal; brilho(k.x, k.y, 46, "rgba(84,245,192,.55)"); circulo(k.x, k.y, 8); g.fillStyle = "#d9fff2"; g.fill();
+    }
     /* morte: quem matou e por onde veio */
     const aceso = calmo.matches || Math.floor(desde/120) % 2 === 0;
     if (morto && s.assassino) {
@@ -1902,7 +2036,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (s.t < dicaAte && !s.fim && s.ecos[0]) {
       const [x, y] = vista(s.ecos[0].x, s.ecos[0].y), [, jy] = vista(s.x, s.y);
       const abaixo = y < 70 || (y < va - 70 && jy < y && y - jy < 90);   // não cobre o jogador
-      g.fillStyle = "#fff"; g.fillText("Este é você, " + String(s.d.ATRASO).replace(".", ",") + " s atrás", dentro(x, 180, vl), abaixo ? y + 48 : y - 42);
+      g.fillStyle = "#fff"; g.fillText("Este é você, " + String(+s.ecos[0].atraso.toFixed(1)).replace(".", ",") + " s atrás", dentro(x, 180, vl), abaixo ? y + 48 : y - 42);
     }
     g.restore();
 

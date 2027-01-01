@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         web.evaluateJavascript("(function(){var t=document.querySelector('.tela:not([hidden])');"
             + "if(!t){dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));return true}"
-            + "var b=t.querySelector('.voltar,#voltarMenu,#voltarMundos,#menu,#sair');"
+            + "var b=t.querySelector('.voltar,#voltarMenu,#voltarMundos,#menu,#sair,#pular');"
             + "if(b){b.click();return true}return false})()",
             r -> { if (!"true".equals(r)) finish(); });
     }
