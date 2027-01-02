@@ -836,18 +836,20 @@ if (typeof module !== "undefined") module.exports = Eco;
   escolher(dif);
 
   /* aparências: nenhuma usa o roxo nem o número dos ecos; todas têm aro branco */
-  const SKINS = { ciano: ["Ciano", 0, "#4ef0ff"], alvo: ["Alvo", 0, "#4e9bff"], folha: ["Folha", 100, "#7dea5a"],
-    sol: ["Sol", 250, "#ffb020"], prisma: ["Prisma", 500, "#ffe27a"],
-    orbita: ["Órbita", null, "#54f5c0"], flor: ["Flor", null, "#ff8fb1"], gema: ["Gema", null, "#38d6a0"], nebulosa: ["Nebulosa", null, "#3fa9ff"], coroa: ["Coroa", null, "#ffd166"],
+  const SKINS = { ciano: ["Pingo", 0, "#4ef0ff"], alvo: ["Radar", 0, "#4e9bff"], folha: ["Broto", 100, "#7dea5a"],
+    sol: ["Sol", 250, "#ffb020"], prisma: ["Diamante", 500, "#ffe27a"],
+    orbita: ["Átomo", null, "#54f5c0"], flor: ["Florzinha", null, "#ff8fb1"], gema: ["Cristal Vivo", null, "#38d6a0"], nebulosa: ["Nebulosa", null, "#3fa9ff"], coroa: ["Reizinho", null, "#ffd166"],
     fantasma: ["Fantasminha", null, "#bff4ff"], planeta: ["Planeta", null, "#ff8c61"], olhudo: ["Olhudo", null, "#ff6f91"], gelatina: ["Gelatina", null, "#8dff6a"], glitch: ["Glitch", null, "#ff2d78"], plasma: ["Plasma", null, "#9ff4ff"],
-    s_lume: ["Lume", null, "#ffc531"], s_floco: ["Floco", null, "#bfeaff"], s_relogio: ["Relógio", null, "#ffd166"], s_buraco: ["Buraco Negro", null, "#c58bff"], s_dupla: ["Pingo e Eco", null, "#c579ff"] };
-  const NOVAS = ["fantasma", "planeta", "olhudo", "gelatina", "glitch", "plasma", "s_lume", "s_floco", "s_relogio", "s_buraco", "s_dupla"], andar = new WeakMap();
+    s_lume: ["Lume", null, "#ffc531"], s_floco: ["Floco", null, "#bfeaff"], s_relogio: ["Relógio", null, "#ffd166"], s_buraco: ["Buraco Negro", null, "#c58bff"], s_dupla: ["Pingo e Eco", null, "#c579ff"],
+    gato: ["Gato", null, "#ffa94d"], sapo: ["Sapo", null, "#55d66b"], pinguim: ["Pinguim", null, "#9fd8ff"], donut: ["Rosquinha", null, "#ff7ab6"],
+    polvo: ["Polvo", null, "#d98bff"], cogumelo: ["Cogumelo", null, "#ff4d5e"], robo: ["Robô", null, "#4ef0ff"],
+    ovni: ["Disco Voador", null, "#96ffbe"], medusa: ["Água-viva", null, "#ff96e6"], dragao: ["Dragão", null, "#ff7a3d"], fenix: ["Fênix", null, "#ffa31a"] };
+  const andar = new WeakMap();
   function desenhaSkin(c, id, x, y, r, t) {
     const cor = SKINS[id][2];
     const disco = (raio, f) => { c.beginPath(); c.arc(0, 0, raio, 0, Math.PI*2); c.fillStyle = f; c.fill(); };
     const poli = (pts, f) => { c.beginPath(); pts.forEach(([a, d], i) => c[i ? "lineTo" : "moveTo"](Math.cos(a)*d, Math.sin(a)*d)); c.closePath(); c.fillStyle = f; c.fill(); };
     c.save(); c.translate(x, y);
-    if (NOVAS.includes(id)) {
     /* ---- skins animadas ---- */
     const anda = (() => { let m = andar.get(c); if (!m) andar.set(c, m = {}); const p = m[id] || (m[id] = { x, y, dx: 0, dy: 0 });
       const vx = x - p.x, vy = y - p.y; p.x = x; p.y = y; if (Math.hypot(vx, vy) < 60) { p.dx += (vx - p.dx)*.25; p.dy += (vy - p.dy)*.25; } return p; })();
@@ -908,27 +910,120 @@ if (typeof module !== "undefined") module.exports = Eco;
       const disco2 = (de, ate) => { for (const [k, q2, w] of [[1.65, "rgba(255,140,60,.55)", .22], [1.38, "#ffd9a0", .18]]) { c.beginPath(); c.ellipse(0, 0, r*k, r*k*.34, .3, de, ate); c.strokeStyle = q2; c.lineWidth = r*w; c.stroke(); } };
       halo(c, 0, 0, r*1.9, "rgba(190,90,255,.6)"); disco2(Math.PI, Math.PI*2); disco(r*.92, "#000"); c.beginPath(); c.arc(0, 0, r*.98, 0, Math.PI*2); c.strokeStyle = "#ffb86a"; c.lineWidth = 2.5; c.stroke(); disco2(0, Math.PI);
       for (let i = 0; i < 5; i++) { const k = 1 - ((t*.7 + i/5) % 1), a = t*3 + i*2.4; elipse(Math.cos(a)*r*(1 + k), Math.sin(a)*r*(1 + k)*.5, r*.09, r*.09, "#fff"); }
-    } else {   // s_dupla: Pingo e o Primeiro Eco, juntos
+    } else if (id === "s_dupla") {   // s_dupla: Pingo e o Primeiro Eco, juntos
       const a = pressa > .15 ? rumo + Math.PI + Math.sin(t*5)*.25 : t*1.6, d = r*1.55, ex = Math.cos(a)*d, ey = Math.sin(a)*d;
       risco([[0, 0], [ex, ey]], "rgba(197,121,255,.55)", r*.16);
       disco(r, "#fff"); for (const k of [-.3, .3]) elipse(k*r + anda.dx*.5, -r*.1 + anda.dy*.5, r*.11, r*.18, "#140f36"); aro("#4ef0ff");
       elipse(ex, ey, r*.5, r*.5, "#c579ff"); for (const k of [-.17, .17]) elipse(ex + k*r, ey, r*.06, r*.1, "#fff");
     }
-      c.restore(); return;
-    }
-    if (id === "sol") for (let i = 0; i < 8; i++) { const a = i*Math.PI/4 + t; poli([[a - .25, r], [a, r*1.55], [a + .25, r]], cor); }
-    disco(r, id === "ciano" ? "#eaffff" : cor);
-    if (id === "alvo") { disco(r*.68, "#fff"); disco(r*.36, cor); }
-    if (id === "folha") { c.rotate(t*.5); for (let i = 0; i < 3; i++) { c.rotate(Math.PI*2/3); c.beginPath(); c.ellipse(r*.42, 0, r*.42, r*.2, 0, 0, Math.PI*2); c.fillStyle = "#e9ffd8"; c.fill(); } }
-    if (id === "sol") disco(r*.5, "#fff3c4");
-    if (id === "prisma") { c.rotate(t); poli([[0, r], [Math.PI/2, r*.45], [Math.PI, r], [-Math.PI/2, r*.45]], "#fff"); poli([[Math.PI/2, r], [Math.PI, r*.3], [-Math.PI/2, r], [0, r*.3]], "#7af0e0"); }
-    if (id === "orbita") { disco(r*.45, "#063"); for (let i = 0; i < 2; i++) { const a = t*2 + i*Math.PI; c.save(); c.translate(Math.cos(a)*r*.7, Math.sin(a)*r*.7); disco(r*.22, "#fff"); c.restore(); } }
-    if (id === "flor") { c.rotate(t*.4); for (let i = 0; i < 6; i++) { c.rotate(Math.PI/3); c.beginPath(); c.ellipse(r*.5, 0, r*.45, r*.25, 0, 0, Math.PI*2); c.fillStyle = "#ffe3ec"; c.fill(); } disco(r*.3, "#ffb020"); }
-    if (id === "gema") { const hex = k => Array.from({ length: 6 }, (_, i) => [i*Math.PI/3, r*k]); poli(hex(.85), "#c9ffe9"); poli(hex(.5), "#0f9a6e"); }
-    if (id === "nebulosa") { c.rotate(t*.8); c.lineWidth = r*.22; c.strokeStyle = "#fff"; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r*(.25 + i*.25), i*2, i*2 + 3.5); c.stroke(); } }
-    if (id === "coroa") { c.beginPath(); [[-.7,.45],[-.75,-.45],[-.35,0],[0,-.7],[.35,0],[.75,-.45],[.7,.45]].forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](a*r, b*r)); c.closePath(); c.fillStyle = "#7a3d00"; c.fill(); }
-    c.beginPath(); c.arc(0, 0, r + 4 + Math.sin(t*4), 0, Math.PI*2); c.strokeStyle = id === "ciano" ? cor : "#fff"; c.lineWidth = 3; c.stroke();
+    else maisSkins();
     c.restore();
+
+    function maisSkins() {
+    const poli = (pts, f) => { c.beginPath(); pts.forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](a, b)); c.closePath(); c.fillStyle = f; c.fill(); };
+    const olhos = (y0 = -.1, sep = .34, w = .12, h = .19, cor2 = "#140f36") => { const pisca = (t*.6) % 3 < .1 ? .2 : 1;
+      for (const k of [-sep, sep]) { elipse(k*r + anda.dx*.4, y0*r + anda.dy*.4, r*w, r*h*pisca, cor2); if (pisca === 1) disco2(k*r + anda.dx*.4 - r*.03, y0*r + anda.dy*.4 - r*.07, r*w*.35, "#fff"); } };
+    const disco2 = (ex, ey, raio, f) => elipse(ex, ey, raio, raio, f);
+    const boca = (y0 = .28, w = .22) => { c.beginPath(); c.arc(anda.dx*.3, y0*r, r*w, .25, Math.PI - .25); c.strokeStyle = "#140f36"; c.lineWidth = r*.11; c.lineCap = "round"; c.stroke(); };
+    const brilhinho = (ex, ey, s2) => poli([[ex, ey - s2], [ex + s2*.25, ey - s2*.25], [ex + s2, ey], [ex + s2*.25, ey + s2*.25], [ex, ey + s2], [ex - s2*.25, ey + s2*.25], [ex - s2, ey], [ex - s2*.25, ey - s2*.25]], "#fff");
+    /* ---- as antigas, refeitas (mesmo nome interno: quem já tinha continua com elas) ---- */
+    if (id === "ciano") {
+      halo(c, 0, 0, r*1.8, "rgba(78,240,255,.55)"); disco(r, "#fff"); elipse(-r*.35, -r*.5, r*.3, r*.16, "#d6fbff", -.5); olhos(); boca(); aro("#4ef0ff");
+    } else if (id === "alvo") {
+      disco(r, "#0b1e4a"); for (const [k, q] of [[.88, "#4e9bff"], [.66, "#fff"], [.44, "#ff4d6d"], [.2, "#fff"]]) disco(r*k, q);
+      const a = t*2.4; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a, a + .9); c.closePath(); c.fillStyle = "rgba(160,255,220,.5)"; c.fill(); risco([[0, 0], [Math.cos(a + .9)*r*1.25, Math.sin(a + .9)*r*1.25]], "#aaffdd", r*.1);
+      for (let i = 0; i < 4; i++) { const q = i*Math.PI/2; risco([[Math.cos(q)*r*1.08, Math.sin(q)*r*1.08], [Math.cos(q)*r*1.42, Math.sin(q)*r*1.42]], "#fff", r*.15); }
+    } else if (id === "folha") {
+      disco(r*.96, "#7dea5a"); elipse(0, r*.3, r*.62, r*.5, "#b6ff8f"); olhos(); boca(.25, .18);
+      const v = Math.sin(t*4)*.18 - anda.dx*.06; risco([[0, -r*.85], [v*r, -r*1.25]], "#2f9a3a", r*.16);
+      elipse(v*r - r*.4, -r*1.33, r*.45, r*.22, "#3fc24d", .45 + v); elipse(v*r + r*.4, -r*1.42, r*.45, r*.22, "#66e065", -.55 + v); aro("#dfffd0");
+    } else if (id === "sol") {
+      for (let i = 0; i < 12; i++) { const a = i*Math.PI/6 + t*.8, l = r*(i % 2 ? 1.35 : 1.62 + Math.sin(t*6 + i)*.12); poli([[Math.cos(a - .2)*r*.9, Math.sin(a - .2)*r*.9], [Math.cos(a)*l, Math.sin(a)*l], [Math.cos(a + .2)*r*.9, Math.sin(a + .2)*r*.9]], i % 2 ? "#ff7a1a" : "#ffc531"); }
+      disco(r, "#ffd23f"); elipse(-r*.5, r*.22, r*.18, r*.11, "#ff8a4d"); elipse(r*.5, r*.22, r*.18, r*.11, "#ff8a4d"); olhos(-.12); boca(.2, .3);
+    } else if (id === "prisma") {
+      halo(c, 0, 0, r*1.8, "hsla(" + Math.round(t*70 % 360) + ",100%,70%,.55)"); c.rotate(Math.sin(t*1.3)*.15);
+      const P = [[0, -r*1.25], [r*1.1, -r*.2], [0, r*1.3], [-r*1.1, -r*.2]], f = (i, l) => "hsl(" + Math.round((t*60 + i*55) % 360) + " 95% " + l + "%)";
+      poli([P[0], P[1], [0, -r*.2]], f(0, 78)); poli([P[1], P[2], [0, -r*.2]], f(1, 62)); poli([P[2], P[3], [0, -r*.2]], f(2, 52)); poli([P[3], P[0], [0, -r*.2]], f(3, 88));
+      risco([...P, P[0]], "#fff", r*.12); brilhinho(-r*.4, -r*.5, r*(.25 + .2*Math.abs(Math.sin(t*3))));
+    } else if (id === "orbita") {
+      disco(r*.5, "#54f5c0"); disco(r*.22, "#fff");
+      for (let i = 0; i < 3; i++) { const g0 = i*Math.PI/3, a = t*(2.4 + i*.5) + i*2, ex = Math.cos(a)*r*1.3, ey = Math.sin(a)*r*.46;
+        c.beginPath(); c.ellipse(0, 0, r*1.3, r*.46, g0, 0, Math.PI*2); c.strokeStyle = "rgba(190,255,235,.8)"; c.lineWidth = r*.09; c.stroke();
+        disco2(ex*Math.cos(g0) - ey*Math.sin(g0), ex*Math.sin(g0) + ey*Math.cos(g0), r*.2, ["#ffd23f", "#ff6f91", "#7fe8ff"][i]); }
+    } else if (id === "flor") {
+      c.save(); c.rotate(t*.35); for (let i = 0; i < 8; i++) { c.rotate(Math.PI/4); elipse(r*.82, 0, r*.62, r*.34, "#ff6fa8"); } c.rotate(Math.PI/8); for (let i = 0; i < 8; i++) { c.rotate(Math.PI/4); elipse(r*.6, 0, r*.5, r*.26, "#ffc1da"); } c.restore();
+      disco(r*.68, "#ffd23f"); olhos(-.08, .24, .09, .14); boca(.16, .2);
+    } else if (id === "gema") {
+      halo(c, 0, 0, r*1.9, "rgba(56,214,160,.6)"); const y0 = Math.sin(t*3)*r*.08;
+      poli([[0, y0 - r*1.4], [r*.85, y0 - r*.35], [r*.6, y0 + r*.85], [0, y0 + r*1.3], [-r*.6, y0 + r*.85], [-r*.85, y0 - r*.35]], "#38d6a0");
+      poli([[0, y0 - r*1.4], [r*.35, y0 - r*.3], [0, y0 + r*1.3], [-r*.35, y0 - r*.3]], "#a9ffdf"); poli([[-r*.85, y0 - r*.35], [-r*.35, y0 - r*.3], [0, y0 - r*1.4]], "#e4fff5");
+      olhos(.05, .3, .1, .16, "#0b3d2c");
+      for (let i = 0; i < 3; i++) { const a = t*1.8 + i*2.1; brilhinho(Math.cos(a)*r*1.35, Math.sin(a)*r*1.1, r*.18); }
+    } else if (id === "nebulosa") {
+      halo(c, 0, 0, r*2, "rgba(120,90,255,.7)"); disco(r, "#120a3a"); c.save(); c.rotate(t*.9);
+      for (let b2 = 0; b2 < 3; b2++) for (let i = 0; i < 12; i++) { const a = b2*Math.PI*2/3 + i*.32, d = r*(.18 + i*.1); disco2(Math.cos(a)*d, Math.sin(a)*d, r*(.22 - i*.012), ["#ff8df2", "#7fd8ff", "#b28cff"][b2]); }
+      c.restore(); disco(r*.26, "#fff"); for (let i = 0; i < 4; i++) brilhinho((az(i + 4) - .5)*r*2.4, (az(i + 14) - .5)*r*2.4, r*.16*Math.abs(Math.sin(t*3 + i*2))); aro("#d6c4ff");
+    } else if (id === "coroa") {
+      disco(r*.98, "#8f5cff"); olhos(.05); boca(.38, .2);
+      const y0 = -r*.62 - Math.abs(Math.sin(t*3))*r*.1;
+      poli([[-r*.78, y0], [-r*.9, y0 - r*.85], [-r*.4, y0 - r*.38], [0, y0 - r*1.05], [r*.4, y0 - r*.38], [r*.9, y0 - r*.85], [r*.78, y0]], "#ffd23f");
+      disco2(0, y0 - r*.22, r*.15, "#ff4d6d"); for (const [ex, ey] of [[-.9, -.85], [0, -1.05], [.9, -.85]]) disco2(ex*r, y0 + ey*r, r*.13, "#fff2bd"); aro("#ffd23f");
+    /* ---- novas da loja ---- */
+    } else if (id === "gato") {
+      for (const k of [-1, 1]) { poli([[k*r*.95, -r*.35], [k*r*.82, -r*1.35], [k*r*.2, -r*.9]], "#ffa94d"); poli([[k*r*.75, -r*.65], [k*r*.72, -r*1.08], [k*r*.42, -r*.88]], "#ff8ab0"); }
+      disco(r, "#ffa94d"); elipse(0, r*.32, r*.5, r*.36, "#fff1de"); olhos(-.14, .38, .13, .2); disco2(0, r*.17, r*.1, "#ff5f7e");
+      for (const k of [-1, 1]) for (const q of [.22, .44]) risco([[k*r*.3, r*q], [k*r*1.35, r*(q - .08 + Math.sin(t*5)*.04)]], "#fff", r*.07);
+    } else if (id === "sapo") {
+      disco(r, "#55d66b"); elipse(0, r*.35, r*.7, r*.48, "#c9f7a8");
+      for (const k of [-1, 1]) { disco2(k*r*.55, -r*.82, r*.42, "#55d66b"); disco2(k*r*.55, -r*.84, r*.28, "#fff"); disco2(k*r*.55 + anda.dx*.5, -r*.84 + anda.dy*.5, r*.15, "#140f36"); }
+      boca(.02, .55); if ((t % 4) < .35) risco([[0, r*.45], [0, r*(.45 + Math.sin((t % 4)/.35*Math.PI)*1.1)]], "#ff5f7e", r*.24);
+    } else if (id === "pinguim") {
+      for (const k of [-1, 1]) elipse(k*r*1.0, r*.1, r*.25, r*.62, "#1c2a52", -k*(.4 + pressa*.4*Math.abs(Math.sin(t*12))));
+      disco(r, "#1c2a52"); elipse(0, r*.15, r*.72, r*.82, "#fff"); olhos(-.22, .28, .1, .15); poli([[-r*.24, r*.06], [r*.24, r*.06], [0, r*.36]], "#ffab2e");
+      for (const k of [-1, 1]) elipse(k*r*.4, r*.98, r*.32, r*.16, "#ffab2e"); aro("#9fd8ff");
+    } else if (id === "donut") {
+      c.rotate(t*.6); disco(r*1.1, "#e8a35c"); disco(r*.98, "#ff7ab6"); for (let i = 0; i < 7; i++) disco2(Math.cos(i*.9)*r*.93, Math.sin(i*.9)*r*.93, r*.2, "#ff7ab6");
+      for (let i = 0; i < 14; i++) { const a = i*2.4, d = r*(.55 + .3*az(i)); risco([[Math.cos(a)*d, Math.sin(a)*d], [Math.cos(a)*d + Math.cos(i*5)*r*.17, Math.sin(a)*d + Math.sin(i*5)*r*.17]], ["#fff", "#ffe14d", "#6fe3ff", "#8dff6a"][i % 4], r*.11); }
+      disco(r*.34, "#c07a34"); disco(r*.26, "#14103a");
+    } else if (id === "polvo") {
+      for (let i = 0; i < 6; i++) { const bx = (i - 2.5)*r*.36, v = Math.sin(t*6 + i*1.3)*r*.28 - anda.dx*.5; c.beginPath(); c.moveTo(bx, r*.4); c.quadraticCurveTo(bx + v, r, bx - v*.6, r*1.45); c.strokeStyle = "#c768ff"; c.lineWidth = r*.24; c.lineCap = "round"; c.stroke(); }
+      elipse(0, -r*.15, r, r*.95, "#d98bff"); for (let i = 0; i < 3; i++) disco2((i - 1)*r*.42, -r*.75 + Math.abs(i - 1)*r*.12, r*.1, "#f0c2ff"); olhos(-.12, .34, .15, .22); boca(.3, .15);
+    } else if (id === "cogumelo") {
+      elipse(0, r*.55, r*.62, r*.62, "#ffeccc"); olhos(.42, .24, .09, .14); boca(.7, .14);
+      c.beginPath(); c.ellipse(0, -r*.05, r*1.25, r*1.05 + Math.sin(t*5)*r*.04, 0, Math.PI, Math.PI*2); c.closePath(); c.fillStyle = "#ff4d5e"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = r*.09; c.stroke();
+      for (const [ex, ey, q] of [[-.65, -.45, .2], [0, -.75, .25], [.65, -.4, .18], [.25, -.25, .12]]) disco2(ex*r, ey*r, q*r, "#fff");
+    } else if (id === "robo") {
+      risco([[0, -r], [Math.sin(t*5)*r*.12, -r*1.4]], "#aab6d8", r*.14); disco2(Math.sin(t*5)*r*.12, -r*1.45, r*.17, (t*2 % 1) < .5 ? "#ff4d6d" : "#ffd23f");
+      for (const k of [-1, 1]) { c.fillStyle = "#7c89b5"; c.fillRect(k*r*1.12 - r*.16, -r*.3, r*.32, r*.6); }
+      c.beginPath(); c.roundRect(-r, -r, r*2, r*2, r*.5); c.fillStyle = "#c6d0ee"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.roundRect(-r*.75, -r*.6, r*1.5, r*.75, r*.25); c.fillStyle = "#0d1436"; c.fill();
+      const x0 = Math.cos(rumo)*r*.18*pressa; for (const k of [-.32, .32]) { c.fillStyle = "#4ef0ff"; c.fillRect(k*r + x0 - r*.13, -r*.38, r*.26, r*.28); }
+      for (let i = 0; i < 5; i++) { c.fillStyle = "#37d67a"; const h = r*(.12 + .22*Math.abs(Math.sin(t*8 + i))); c.fillRect(-r*.52 + i*r*.23, r*.62 - h, r*.14, h); }
+    } else if (id === "ovni") {
+      const v = Math.sin(t*3)*r*.1; c.translate(0, v); c.rotate(anda.dx*.04);
+      poli([[-r*.5, r*.2], [r*.5, r*.2], [r*.95, r*1.5], [-r*.95, r*1.5]], "rgba(150,255,190,.30)");
+      elipse(0, -r*.28, r*.72, r*.72, "rgba(170,235,255,.9)"); disco2(0, -r*.35, r*.32, "#7dea5a"); for (const k of [-.12, .12]) elipse(k*r, -r*.4, r*.08, r*.12, "#0b2a12");
+      elipse(0, r*.1, r*1.5, r*.52, "#aab6d8"); elipse(0, -r*.02, r*1.1, r*.26, "#e4e9fb");
+      for (let i = 0; i < 5; i++) disco2((i - 2)*r*.55, r*.24, r*.12, (Math.floor(t*6) + i) % 2 ? "#ffd23f" : "#ff4d8d");
+    } else if (id === "medusa") {
+      halo(c, 0, 0, r*2, "rgba(255,130,220,.5)"); const pulso = 1 + Math.sin(t*4)*.09;
+      for (let i = 0; i < 7; i++) { const bx = (i - 3)*r*.28; c.beginPath(); c.moveTo(bx, 0); for (let j = 1; j <= 5; j++) c.lineTo(bx + Math.sin(t*5 + i + j)*r*.18 - anda.dx*j*.25, j*r*(.24 + (i % 2)*.06) - anda.dy*j*.15); c.strokeStyle = i % 2 ? "#ffb3ec" : "#9fe8ff"; c.lineWidth = r*.1; c.stroke(); }
+      c.beginPath(); c.ellipse(0, 0, r*1.1*pulso, r*1.15/pulso, 0, Math.PI, Math.PI*2); c.quadraticCurveTo(0, r*.45, -r*1.1*pulso, 0); c.fillStyle = "rgba(255,150,230,.9)"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = r*.1; c.stroke();
+      elipse(-r*.4, -r*.62, r*.25, r*.16, "#ffd9f6", -.6); olhos(-.3, .3, .1, .15);
+    } else if (id === "dragao") {
+      const bat = Math.sin(t*9)*.35;
+      for (const k of [-1, 1]) { c.save(); c.scale(k, 1); c.translate(r*.7, -r*.2); c.rotate(-.25 + bat); poli([[0, 0], [r*1.25, -r*.85], [r*1.15, -r*.15], [r*.8, -r*.2], [r*.75, r*.3], [r*.4, r*.1], [r*.2, r*.45]], "#ff9a3d"); c.restore(); }
+      for (const k of [-1, 1]) poli([[k*r*.25, -r*.85], [k*r*.75, -r*1.5], [k*r*.7, -r*.65]], "#fff0c2");
+      disco(r, "#e8384f"); elipse(0, r*.4, r*.62, r*.45, "#ffb35c"); olhos(-.2, .36, .14, .2, "#3b0a14"); for (const k of [-.16, .16]) disco2(k*r, r*.3, r*.07, "#6e0f22");
+      if ((t % 3) < .8) for (let i = 0; i < 7; i++) { const q = ((t % 3)/.8 + i/7) % 1; disco2(Math.sin(i*3 + t*20)*r*.25*q, r*(.75 + q), r*.24*(1 - q), i % 2 ? "#ffd23f" : "#ff7a1a"); }
+    } else if (id === "fenix") {
+      halo(c, 0, 0, r*2.3, "rgba(255,120,30,.65)");
+      for (let i = 0; i < 14; i++) { const q = (t*1.6 + i/14) % 1, ex = (az(i) - .5)*r*1.7*(1 - q*.5) - anda.dx*q*5, ey = r*.5 - q*r*2.3 - anda.dy*q*5; disco2(ex, ey, r*.34*(1 - q), q < .3 ? "#fff3a8" : q < .65 ? "#ffa31a" : "#ff3d3d"); }
+      const bat = Math.sin(t*7)*.3; for (const k of [-1, 1]) { c.save(); c.scale(k, 1); c.rotate(bat - .15); for (let i = 0; i < 3; i++) elipse(r*(1.15 - i*.12), r*(-.25 + i*.3), r*.62 - i*r*.08, r*.18, ["#ffd23f", "#ff8a1a", "#ff4d3d"][i], -.35 + i*.18); c.restore(); }
+      disco(r*.86, "#ffb01f"); disco(r*.5, "#fff3b0"); olhos(-.14, .3, .11, .16); poli([[-r*.17, r*.12], [r*.17, r*.12], [0, r*.46]], "#c94a00");
+    } else return false;
+    return true;
+    }
   }
   /* salvamento versionado: moedas, volumes e último modo (recordes e estrelas seguem nas chaves antigas) */
   const CHAVE = "eco.save", VERSAO = 1;
@@ -988,7 +1083,8 @@ if (typeof module !== "undefined") module.exports = Eco;
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   /* ---- coleção: 10 skins, 8 rastros, 6 temas ---- */
   const PRECOS = { comum: 200, raro: 500, epico: 1200, especial: 900, lendario: 1500 }, RARIDADE = { comum: "Comum", raro: "Raro", epico: "Épico", feito: "Exclusivo", especial: "Edição especial", lendario: "Edição lendária" };
-  const RASTROS = { linha: "Linha", bolhas: "Bolhas", tracos: "Traços", faisca: "Faíscas", fita: "Fita", pixels: "Pixels", arco: "Arco-íris", cometa: "Cometa" };
+  const RASTROS = { linha: "Linha", bolhas: "Bolhas", tracos: "Traços", faisca: "Faíscas", fita: "Fita", pixels: "Pixels", arco: "Arco-íris", cometa: "Cometa",
+    r_chamas: "Chamas", r_coracoes: "Corações", r_notas: "Notas musicais", r_estrelas: "Chuva de estrelas", r_raios: "Relâmpago", r_galaxia: "Poeira de galáxia" };
   /* ---- fundos de edição especial: cenas animadas desenhadas por código ---- */
   const camadas = {};
   const az = i => { const x = Math.sin(i*127.1 + 11.7)*43758.5453; return x - Math.floor(x); };   // acaso fixo por índice
@@ -1130,7 +1226,10 @@ if (typeof module !== "undefined") module.exports = Eco;
   const RAR = { orbita: "comum", flor: "comum", gema: "raro", nebulosa: "epico", coroa: "feito",
     linha: "livre", bolhas: "comum", tracos: "comum", faisca: "comum", fita: "raro", pixels: "raro", arco: "epico", cometa: "feito",
     original: "livre", fantasma: "comum", planeta: "comum", olhudo: "raro", gelatina: "raro", glitch: "epico", plasma: "epico",
-    s_lume: "feito", s_floco: "feito", s_relogio: "feito", s_buraco: "feito", s_dupla: "feito" };
+    s_lume: "feito", s_floco: "feito", s_relogio: "feito", s_buraco: "feito", s_dupla: "feito",
+    gato: "comum", sapo: "comum", pinguim: "comum", donut: "comum", polvo: "raro", cogumelo: "raro", robo: "epico",
+    ovni: "especial", medusa: "especial", dragao: "lendario", fenix: "lendario",
+    r_chamas: "especial", r_coracoes: "especial", r_notas: "especial", r_estrelas: "especial", r_raios: "lendario", r_galaxia: "lendario" };
   const DA_HISTORIA = { s_lume: 0, s_floco: 1, s_relogio: 5, s_buraco: 7, s_dupla: 9 };
   for (const id in SKINS) item(id, "skin", SKINS[id][0], RAR[id] || "rec");
   for (const id in RASTROS) item(id, "rastro", RASTROS[id], RAR[id]);
@@ -1149,6 +1248,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     c.save(); c.lineCap = "round"; c.strokeStyle = c.fillStyle = cor;
     const bola = (x, y, raio) => { c.beginPath(); c.arc(x, y, Math.max(0, raio), 0, Math.PI*2); c.fill(); };
     const seg = (a, b, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); };
+    if (id.startsWith("r_")) { rastroEspecial(c, id, pts, r, t); c.restore(); return; }
     for (let i = 1; i < n; i++) {
       const k = i/n, a = pts[i-1], b = pts[i];
       c.globalAlpha = k*.45;
@@ -1162,6 +1262,31 @@ if (typeof module !== "undefined") module.exports = Eco;
       else seg(a, b, r*1.6*k);
     }
     c.restore();
+  }
+  function rastroEspecial(c, id, pts, r, t) {
+    const n = pts.length, forma = (x, y, s2, ang, f) => { c.save(); c.translate(x, y); c.rotate(ang); c.scale(s2, s2); c.beginPath(); f(); c.fill(); c.restore(); };
+    const estrelinha = () => { for (let j = 0; j < 10; j++) { const a = j*Math.PI/5, d = j % 2 ? .45 : 1; c.lineTo(Math.cos(a)*d, Math.sin(a)*d); } };
+    const coracao = () => { c.moveTo(0, .8); c.bezierCurveTo(-1.4, -.2, -.7, -1.2, 0, -.4); c.bezierCurveTo(.7, -1.2, 1.4, -.2, 0, .8); };
+    if (id === "r_raios") {
+      for (const [w, cor2, alfa] of [[r*.75, "#7a8dff", .45], [r*.2, "#fff", 1]]) { c.strokeStyle = cor2; c.lineWidth = w; c.lineJoin = "round"; c.beginPath();
+        pts.forEach((p, i) => { const q = Math.floor(t*18) + i, j = i === n - 1 ? 0 : (i % 2 ? 1 : -1)*r*(.2 + az(q)*.7); c[i ? "lineTo" : "moveTo"](p.x + j*.7, p.y - j*.7); });
+        c.globalAlpha = alfa*.85; c.stroke(); }
+      return;
+    }
+    for (let i = 1; i < n; i++) {
+      const k = i/n, p = pts[i], vida = 1 - k;
+      if (id === "r_chamas") { c.globalAlpha = k*.8; for (let j = 0; j < 2; j++) { c.fillStyle = k > .75 ? "#ffe66b" : k > .4 ? "#ff8a1a" : "#e8333f"; c.beginPath();
+          c.arc(p.x + Math.sin(i*5 + j*3 + t*11)*r*.35, p.y - vida*r*1.6 + Math.cos(i*3 + j + t*9)*r*.25, r*(.2 + k*.55), 0, Math.PI*2); c.fill(); } }
+      else if (id === "r_galaxia") { for (let j = 0; j < 4; j++) { const a = i*2.3 + j*1.7 + t*(1 + j*.4), d = r*(.2 + vida*1.3)*az(i + j*31);
+          c.globalAlpha = k*(.5 + .5*Math.abs(Math.sin(t*4 + i + j))); c.fillStyle = ["#fff", "#ff8df2", "#7fd8ff", "#b28cff"][j]; c.beginPath(); c.arc(p.x + Math.cos(a)*d, p.y + Math.sin(a)*d, r*(.07 + k*.13), 0, Math.PI*2); c.fill(); } }
+      else if (i % 3 === 0) {
+        const bal = Math.sin(t*5 + i)*r*.35, s2 = r*(.3 + k*.4); c.globalAlpha = .25 + k*.7;
+        if (id === "r_estrelas") { c.fillStyle = ["#ffe14d", "#fff", "#7fe8ff"][i % 9/3 | 0]; forma(p.x + bal, p.y + vida*r, s2, t*2 + i, estrelinha); }
+        else if (id === "r_coracoes") { c.fillStyle = i % 6 ? "#ff4d8d" : "#ffb3d1"; forma(p.x + bal, p.y - vida*r*1.2, s2, Math.sin(t*3 + i)*.3, coracao); }
+        else { c.fillStyle = c.strokeStyle = ["#4ef0ff", "#ffd23f", "#ff8df2"][i % 9/3 | 0]; const x = p.x + bal, y = p.y - vida*r*1.4;
+          c.beginPath(); c.ellipse(x, y, s2*.55, s2*.4, -.4, 0, Math.PI*2); c.fill(); c.lineWidth = s2*.22; c.beginPath(); c.moveTo(x + s2*.48, y); c.lineTo(x + s2*.48, y - s2*1.5); c.lineTo(x + s2*1.05, y - s2*1.05); c.stroke(); }
+      }
+    }
   }
   const curva = (cx, cy, amp, t, n) => Array.from({ length: n }, (_, i) => { const a = t - (n - 1 - i)*.09; return { x: cx + Math.sin(a)*amp, y: cy + Math.sin(a*2)*amp*.3 }; });
   function miniTema(c, id, w, h2) {
@@ -1184,7 +1309,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     else if (it.tipo === "rastro") desenhaRastro(c, it.id, Array.from({ length: 16 }, (_, i) => ({ x: 5 + i*2.3, y: 22 + Math.sin(i/2.5)*8 })), "#4ef0ff", 8, 1);
     else if (livre) { c.save(); c.translate(3, 3); miniTema(c, it.id, 38, 38); c.restore(); }
     else { c.strokeStyle = "#fff"; c.lineWidth = 3; c.strokeRect(5, 5, 34, 34); c.beginPath(); c.moveTo(5, 22); c.lineTo(39, 22); c.moveTo(22, 5); c.lineTo(22, 39); c.stroke(); c.beginPath(); c.arc(30, 30, 6, 0, Math.PI*2); c.fillStyle = "#fff"; c.fill(); }
-    if (!livre) { c.globalCompositeOperation = "source-in"; c.fillStyle = "#59618f"; c.fillRect(0, 0, 44, 44); c.globalCompositeOperation = "source-over"; }
+    c.canvas.style.opacity = livre ? "1" : ".82";   // bloqueado continua colorido; o preço embaixo já avisa
   }
   let aba = "skin", visto = "ciano";
   function pintarPrevia() {
