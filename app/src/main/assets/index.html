@@ -334,9 +334,10 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
       <canvas id="previa" width="600" height="240" aria-label="Prévia"></canvas>
       <p id="como" role="status"></p>
       <button type="button" id="acao"></button>
+  <button type="button" class="sec" id="rodizio" hidden></button>
     </div>
     <div>
-      <div class="difs" id="abas" role="group" aria-label="Categoria"><button type="button" data-aba="skin">Skins</button><button type="button" data-aba="rastro">Rastros</button><button type="button" data-aba="tema">Temas</button></div>
+      <div class="difs" id="abas" role="group" aria-label="Categoria"><button type="button" data-aba="skin">Skins</button><button type="button" data-aba="rastro">Rastros</button><button type="button" data-aba="tema">Fundos</button></div>
       <div id="itens"></div>
     </div>
   </div>
@@ -351,7 +352,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
       <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
       <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
       <h3>Fundo</h3>
-      <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Vai mudando</button><button type="button" data-v="fixo">Sempre igual</button></div>
+      <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Muda a cada fase</button><button type="button" data-v="fixo">Sempre igual</button></div>
       <h3>Som</h3>
       <label><span id="nomeVol">Música</span> <output id="volMusN"></output><input type="range" id="volMus" min="0" max="100" step="5"></label>
       <label>Efeitos <output id="volFxN"></output><input type="range" id="volFx" min="0" max="100" step="5"></label>
@@ -819,7 +820,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const CHAVE = "eco.save", VERSAO = 1;
   const inteiro = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max;
   const dados = { v: VERSAO, moedas: 0, volMus: 100, volFx: 100, ultimo: "infinito",
-    itens: [], comprados: [], gr: 0, controle: "parado", sens: "media", fundo: "muda", rastro: "linha", tema: "original", giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
+    itens: [], comprados: [], gr: 0, controle: "parado", sens: "media", fundo: "muda", rastro: "linha", tema: "original", rodizio: [], giros: 0, usados: 0, seco: 0, trilha: "classica", volTrap: 100, volReg: 100, volFunk: 100, volHouse: 100, volLofi: 100, dPago: "", desafio: { d: "", t: 0, c: 0, n: 0 }, diario: "", bonus: "", dia: { d: "", p: [0, 0, 0], r: [false, false, false] } };
   const gravar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (_) {} };
   const pintarSaldo = () => { for (const e of document.querySelectorAll("[data-saldo]")) e.textContent = dados.moedas; };
 
@@ -844,7 +845,9 @@ if (typeof module !== "undefined") module.exports = Eco;
     { fundo: "#050506", arena: "#101014", grade: "#2b2b36", b1: "rgba(120,120,255,.14)", b2: "rgba(255,255,255,.06)", obs: "#474756", borda: "#d8d8ee", desenho: "grade" }];
   const tons = {};
   function cenario() {
-    const i = faseAtual !== null && s.fase ? faseAtual : Math.floor(s.cristais/5), alvo = CENARIOS[i % CENARIOS.length], T = { ...alvo };
+    const loop = dados.rodizio.filter(id => ESPECIAIS[id]), i = faseAtual;
+    if (loop.length && i % 2) { const id = loop[(i >> 1) % loop.length]; return { ...TEMAS[0], ...ESPECIAIS[id], especial: id }; }   // fase sim, fase não: um especial
+    const alvo = CENARIOS[(loop.length ? i >> 1 : i) % CENARIOS.length], T = { ...alvo };
     for (const k of ["fundo", "arena", "grade", "obs", "borda"]) {   // troca suave
       const rgb = [1, 3, 5].map(j => parseInt(alvo[k].slice(j, j + 2), 16));
       tons[k] = tons[k] ? tons[k].map((v, j) => v + (rgb[j] - v)*.06) : rgb;
@@ -870,33 +873,154 @@ if (typeof module !== "undefined") module.exports = Eco;
 
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   /* ---- coleção: 10 skins, 8 rastros, 6 temas ---- */
-  const PRECOS = { comum: 200, raro: 500, epico: 1200 }, RARIDADE = { comum: "Comum", raro: "Raro", epico: "Épico", feito: "Exclusivo" };
+  const PRECOS = { comum: 200, raro: 500, epico: 1200, especial: 900, lendario: 1500 }, RARIDADE = { comum: "Comum", raro: "Raro", epico: "Épico", feito: "Exclusivo", especial: "Edição especial", lendario: "Edição lendária" };
   const RASTROS = { linha: "Linha", bolhas: "Bolhas", tracos: "Traços", faisca: "Faíscas", fita: "Fita", pixels: "Pixels", arco: "Arco-íris", cometa: "Cometa" };
-  const CORES = {
-    original: null,
-    crepusculo: { nome: "Crepúsculo", fundo: "#160a12", arena: "#2a1420", grade: "#4a2436", b1: "rgba(255,110,90,.16)", b2: "rgba(255,180,80,.10)", obs: "#6d3a50", borda: "#ffb3a0" },
-    oceano: { nome: "Oceano", fundo: "#020f14", arena: "#06303a", grade: "#0f4a56", b1: "rgba(40,200,200,.15)", b2: "rgba(20,110,200,.16)", obs: "#1d6a74", borda: "#8ff0e4" },
-    ardosia: { nome: "Ardósia", fundo: "#0c0d0f", arena: "#1b1e22", grade: "#2e333a", b1: "rgba(200,210,230,.08)", b2: "rgba(120,140,170,.10)", obs: "#4a515c", borda: "#d5dbe6" },
-    synth: { nome: "Neon", fundo: "#05010f", arena: "#0b0524", grade: "#7a1f6a", b1: "rgba(255,40,160,.18)", b2: "rgba(0,220,255,.14)", obs: "#3a1f6e", borda: "#ff5fc4" },
-    aurora: { nome: "Aurora", fundo: "#030b12", arena: "#08202a", grade: "#14453f", b1: "rgba(80,255,170,.22)", b2: "rgba(90,140,255,.20)", obs: "#1f5f55", borda: "#9dffd0" } };
+  /* ---- fundos de edição especial: cenas animadas desenhadas por código ---- */
+  const camadas = {};
+  const az = i => { const x = Math.sin(i*127.1 + 11.7)*43758.5453; return x - Math.floor(x); };   // acaso fixo por índice
+  const disco = (c, x, y, r, cor) => { c.fillStyle = cor; c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fill(); };
+  const degrade = (c, y0, y1, cores) => { const g2 = c.createLinearGradient(0, y0, 0, y1); cores.forEach((q, i) => g2.addColorStop(i/(cores.length - 1), q)); return g2; };
+  const halo = (c, x, y, r, cor) => { const g2 = c.createRadialGradient(x, y, 0, x, y, r); g2.addColorStop(0, cor); g2.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g2; c.fillRect(x - r, y - r, r*2, r*2); };
+  const ceuEstrelado = (c, W, H, n) => { for (let i = 0; i < n; i++) { c.globalAlpha = .25 + .6*az(i + 3); disco(c, az(i)*W, az(i + 500)*H, .6 + 1.8*az(i + 9)**3, "#fff"); } c.globalAlpha = 1; };
+  const serra = (c, W, H, base, alto, semente, cor) => { c.fillStyle = cor; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= 10; i++) c.lineTo(i*W/10, base - alto*az(semente + i)*(i % 2 ? 1 : .35)); c.lineTo(W, H); c.fill(); };
+  const ESPECIAIS = {
+    e_aurora: { nome: "Aurora Boreal", rar: "especial", borda: "#9dffd0", obs: "#16463f", foco: .45,
+      base(c, W, H) {
+        c.fillStyle = degrade(c, 0, H, ["#02030f", "#061a2c", "#0a2430"]); c.fillRect(0, 0, W, H); ceuEstrelado(c, W, H*.8, 160);
+      },
+      vivo(c, W, H, t) {
+        const faixas = [["64,255,170", .22, 0], ["80,170,255", .34, 2.1], ["190,90,255", .46, 4.2]];
+        for (const [rgb, alt, f] of faixas) for (let x = 0; x <= W; x += 16) {
+          const y = H*alt + Math.sin(x*.008 + t*.35 + f)*H*.07 + Math.sin(x*.021 - t*.5 + f)*H*.025, h2 = H*(.16 + .06*Math.sin(x*.03 + t + f));
+          const k = "luz" + rgb;   // uma tira de luz por cor, desenhada uma vez e esticada
+          if (!camadas[k]) { const t1 = document.createElement("canvas"); t1.width = 1; t1.height = 128; const q = t1.getContext("2d"), g2 = q.createLinearGradient(0, 0, 0, 128);
+            g2.addColorStop(0, "rgba(" + rgb + ",0)"); g2.addColorStop(.82, "rgb(" + rgb + ")"); g2.addColorStop(1, "rgba(" + rgb + ",0)"); q.fillStyle = g2; q.fillRect(0, 0, 1, 128); camadas[k] = t1; }
+          c.globalAlpha = .17 + .09*Math.sin(x*.05 - t*1.3 + f); c.drawImage(camadas[k], x, y - h2, 17, h2 + 30);
+        }
+        c.globalAlpha = 1;
+      },
+      frente(c, W, H) {
+        serra(c, W, H, H*.9, H*.14, 20, "#061318"); serra(c, W, H, H*.96, H*.09, 40, "#02090d");
+        c.fillStyle = "#02090d"; for (let i = 0; i < 26; i++) { const x = az(i + 70)*W, y = H*(.93 + .06*az(i)), a = 30 + 55*az(i + 5); c.beginPath(); c.moveTo(x, y - a); c.lineTo(x + a*.28, y); c.lineTo(x - a*.28, y); c.fill(); }
+      } },
+    e_synth: { nome: "Pôr do Sol Retrô", rar: "especial", borda: "#ff5fc4", obs: "#3a1455", foco: .5,
+      base(c, W, H) {
+        const h = H*.56;
+        c.fillStyle = degrade(c, 0, h, ["#0b0220", "#2a0845", "#6d1456"]); c.fillRect(0, 0, W, h); ceuEstrelado(c, W, h*.6, 90);
+        const r = Math.min(W, H)*.27, sy = h - r*.45;
+        halo(c, W/2, sy, r*2, "rgba(255,90,140,.35)");
+        c.save(); c.beginPath(); c.rect(0, 0, W, h); c.clip(); disco(c, W/2, sy, r, degrade(c, sy - r, sy + r*.5, ["#ffd36b", "#ff5f7e", "#a4207a"]));
+        c.fillStyle = "#4a0d4e"; for (let i = 0; i < 7; i++) c.fillRect(W/2 - r, sy - r*.25 + i*i*r*.016 + i*r*.09, r*2, 3 + i*2.2); c.restore();
+        serra(c, W, h, h, H*.1, 5, "#1a0530");
+        c.fillStyle = degrade(c, h, H, ["#1c0433", "#07010f"]); c.fillRect(0, h, W, H - h);
+      },
+      vivo(c, W, H, t) {
+        const h = H*.56; c.strokeStyle = "rgba(255,60,190,.45)"; c.lineWidth = 2; c.beginPath();
+        for (let i = -9; i <= 9; i++) { c.moveTo(W/2 + i*22, h); c.lineTo(W/2 + i*W*.2, H); }
+        for (let i = 0; i < 12; i++) { const k = ((i + t*.6) % 12)/12, y = h + (H - h)*k*k; c.moveTo(0, y); c.lineTo(W, y); }
+        c.stroke(); c.fillStyle = "#ff8ad4"; c.fillRect(0, h - 2, W, 3);
+      } },
+    e_mar: { nome: "Fundo do Mar", rar: "especial", borda: "#7fe8ff", obs: "#0e4a5c", foco: .82,
+      base(c, W, H) {
+        c.fillStyle = degrade(c, 0, H, ["#0b5a74", "#06304a", "#021220"]); c.fillRect(0, 0, W, H);
+        serra(c, W, H, H*.95, H*.08, 90, "#04202c");
+        for (let i = 0; i < 14; i++) { const x = az(i + 11)*W, r = 16 + 30*az(i + 31); c.strokeStyle = ["#7a2f55", "#8a4a24", "#3c2a6a"][i % 3]; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); for (let j = -2; j <= 2; j++) { c.moveTo(x, H); c.quadraticCurveTo(x + j*r*.4, H - r, x + j*r*.75, H - r*(1.9 - Math.abs(j)*.3)); } c.stroke(); }
+      },
+      vivo(c, W, H, t) {
+        for (let i = 0; i < 5; i++) { const x = W*(.1 + .2*i) + Math.sin(t*.25 + i*2)*50; c.fillStyle = degrade(c, 0, H*.75, ["rgba(160,240,255,.13)", "rgba(160,240,255,0)"]); c.beginPath(); c.moveTo(x - 20, 0); c.lineTo(x + 30, 0); c.lineTo(x + 140, H*.75); c.lineTo(x - 10, H*.75); c.fill(); }
+        c.strokeStyle = "#0f6b4c"; c.lineWidth = 9; c.lineCap = "round";
+        for (let i = 0; i < 16; i++) { const x = az(i + 51)*W, a = H*(.07 + .14*az(i + 61)); c.beginPath(); c.moveTo(x, H); c.bezierCurveTo(x + Math.sin(t + i)*30, H - a*.4, x - Math.sin(t*.8 + i)*30, H - a*.7, x + Math.sin(t*1.1 + i)*26, H - a); c.stroke(); }
+        for (let i = 0; i < 9; i++) {
+          const v = (i % 2 ? 1 : -1)*(22 + 30*az(i)), x = (((az(i + 2)*W + t*v) % (W + 160)) + W + 160) % (W + 160) - 80, y = H*(.08 + .75*az(i + 8)) + Math.sin(t + i)*12, r = 12 + 18*az(i + 4), d = Math.sign(v);
+          c.globalAlpha = .38; c.fillStyle = ["#ffb35c", "#8fd8ff", "#ff8ab0"][i % 3]; c.beginPath(); c.ellipse(x, y, r, r*.52, 0, 0, Math.PI*2); c.fill();
+          c.beginPath(); c.moveTo(x - d*r*.8, y); c.lineTo(x - d*r*1.7, y - r*.6 + Math.sin(t*7 + i)*3); c.lineTo(x - d*r*1.7, y + r*.6 + Math.sin(t*7 + i)*3); c.fill(); disco(c, x + d*r*.5, y - r*.1, r*.09, "#021220");
+        }
+        c.globalAlpha = .3; c.strokeStyle = "#cdf6ff"; c.lineWidth = 1.5;
+        for (let i = 0; i < 34; i++) { const y = H - ((az(i + 100)*H + t*(30 + 40*az(i))) % H); c.beginPath(); c.arc(az(i + 200)*W + Math.sin(t*2 + i)*6, y, 2 + 5*az(i + 300), 0, Math.PI*2); c.stroke(); }
+        c.globalAlpha = 1;
+      } },
+    e_sakura: { nome: "Noite de Sakura", rar: "especial", borda: "#ffb7d5", obs: "#4a2140", foco: .2,
+      base(c, W, H) {
+        c.fillStyle = degrade(c, 0, H, ["#0d0a24", "#2a1240", "#4a1c3e"]); c.fillRect(0, 0, W, H); ceuEstrelado(c, W, H*.6, 70);
+        const mx = W*.72, my = H*.2, r = Math.min(W, H)*.13;
+        halo(c, mx, my, r*3, "rgba(255,220,230,.28)"); disco(c, mx, my, r, "#ffe9ee"); for (let i = 0; i < 7; i++) disco(c, mx + (az(i) - .5)*r*1.3, my + (az(i + 7) - .5)*r*1.3, r*(.06 + .12*az(i + 2)), "rgba(210,170,190,.5)");
+        serra(c, W, H, H*.93, H*.12, 60, "#1c0a22");
+        const galho = (x, y, ang, comp, n) => { const x2 = x + Math.cos(ang)*comp, y2 = y + Math.sin(ang)*comp;
+          c.strokeStyle = "#1a0712"; c.lineWidth = n*4; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + x2)/2, (y + y2)/2 - comp*.18, x2, y2); c.stroke();
+          if (n > 1) { galho(x2, y2, ang - .34, comp*.74, n - 1); galho(x2, y2, ang + .3, comp*.7, n - 1); }
+          if (n <= 3) for (let i = 0; i < 22; i++) { const k = x2 + y2 + i, q = n === 1 ? .35 + az(k + 3)*.8 : az(k + 3);   // flores ao longo dos galhos finos
+            disco(c, x + (x2 - x)*q + (az(k) - .5)*46, y + (y2 - y)*q - comp*.09 + (az(k + 1) - .5)*40, 3 + 5*az(k + 2), ["rgba(255,150,195,.7)", "rgba(255,190,215,.65)", "rgba(214,90,150,.65)"][i % 3]); } };
+        galho(-10, H*.1, .22, W*.2, 4); galho(W + 10, H*.66, Math.PI + .12, W*.15, 3);
+      },
+      vivo(c, W, H, t) {
+        for (let i = 0; i < 46; i++) {
+          const y = (az(i + 20)*H + t*(28 + 40*az(i))) % (H + 40) - 20, x = (((az(i + 40)*W + t*18 + Math.sin(t*1.3 + i)*30) % W) + W) % W;
+          c.save(); c.translate(x, y); c.rotate(t*(.6 + az(i)) + i); c.globalAlpha = .6; c.fillStyle = "#ffb0d0"; c.beginPath(); c.ellipse(0, 0, 7, 3.5 + Math.abs(Math.sin(t*2 + i))*2, 0, 0, Math.PI*2); c.fill(); c.restore();
+        }
+        c.globalAlpha = 1;
+      } },
+    e_galaxia: { nome: "Galáxia", rar: "lendario", borda: "#ffd27a", obs: "#2d2350", foco: .72,
+      base(c, W, H) {
+        c.fillStyle = "#04020c"; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 70; i++) { const k = i/70, x = W*k + (az(i) - .5)*W*.25, y = H*(.85 - .7*k) + (az(i + 1) - .5)*H*.16; halo(c, x, y, 70 + 100*az(i + 2), ["rgba(140,60,220,.10)", "rgba(40,110,230,.10)", "rgba(230,60,140,.08)"][i % 3]); }
+        ceuEstrelado(c, W, H, 320);
+        const px = W*.27, py = H*.73, r = Math.min(W, H)*.15;
+        const anel = (de, ate) => { c.save(); c.translate(px, py); c.rotate(-.35); for (const [k, q, l] of [[1.5, "rgba(255,214,150,.75)", 12], [1.75, "rgba(255,170,120,.5)", 20], [2.02, "rgba(200,160,255,.35)", 8]]) { c.strokeStyle = q; c.lineWidth = l; c.beginPath(); c.ellipse(0, 0, r*k, r*k*.28, 0, de, ate); c.stroke(); } c.restore(); };
+        anel(Math.PI, Math.PI*2);
+        c.save(); c.beginPath(); c.arc(px, py, r, 0, Math.PI*2); c.clip(); c.fillStyle = degrade(c, py - r, py + r, ["#ffcf8a", "#e0707a", "#5a2a7a"]); c.fillRect(px - r, py - r, r*2, r*2);
+        c.strokeStyle = "rgba(255,240,210,.25)"; for (let i = 0; i < 6; i++) { c.lineWidth = 4 + 9*az(i); c.beginPath(); c.ellipse(px, py - r + i*r*.38, r*1.4, r*.18, -.25, 0, Math.PI); c.stroke(); }
+        halo(c, px + r*.7, py + r*.5, r*1.7, "rgba(4,2,12,.85)"); c.restore();
+        anel(0, Math.PI);
+      },
+      vivo(c, W, H, t) {
+        const px = W*.27, py = H*.73, a = t*.25, r = Math.min(W, H)*.15;
+        disco(c, px + Math.cos(a)*r*2.6, py + Math.sin(a)*r*.9 - Math.cos(a)*r*.6, r*.13, "#cfd8ff");
+        for (let i = 0; i < 40; i++) { c.globalAlpha = Math.max(0, Math.sin(t*(1 + az(i)*2) + i)); disco(c, az(i + 600)*W, az(i + 700)*H, 2.2, "#fff"); }
+        for (let i = 0; i < 3; i++) { const k = (t*.22 + i*.37) % 1.6; if (k > 1) continue; const x = W*(.2 + .8*az(i + Math.floor(t*.22 + i*.37))) - k*W*.5, y = H*.08*i + k*H*.4;
+          const g2 = c.createLinearGradient(x, y, x + 90, y - 55); g2.addColorStop(0, "rgba(255,255,255," + .9*(1 - k) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)"); c.globalAlpha = 1; c.strokeStyle = g2; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 90, y - 55); c.stroke(); }
+        c.globalAlpha = 1;
+      } },
+    e_chuva: { nome: "Cidade na Chuva", rar: "lendario", borda: "#6fd8ff", obs: "#1c2c4a", foco: .74,
+      base(c, W, H) {
+        c.fillStyle = degrade(c, 0, H, ["#050814", "#0f1a33", "#241a3e"]); c.fillRect(0, 0, W, H); halo(c, W*.5, H*.8, W*.8, "rgba(255,90,170,.20)");
+        for (const [base, cor, alt, sem, janela] of [[H*.86, "#121a36", .34, 3, "rgba(120,170,255,.28)"], [H, "#070b18", .3, 8, "rgba(255,205,110,.6)"]]) {
+          for (let x = -10, i = 0; x < W; i++) { const l = 55 + 60*az(sem + i), a = H*alt*(.35 + .65*az(sem + i + 30)); c.fillStyle = cor; c.fillRect(x, base - a, l, a + H - base);
+            c.fillStyle = janela; for (let y = base - a + 14; y < base - 10; y += 24) for (let jx = x + 9; jx < x + l - 10; jx += 18) if (az(jx*.13 + y*.07 + sem) > .68) c.fillRect(jx, y, 7, 11);
+            x += l + 5; }
+        }
+      },
+      vivo(c, W, H, t) {
+        for (const [x, y, cor, i] of [[.16, .76, "255,70,160", 0], [.62, .82, "60,220,255", 1], [.86, .7, "255,190,60", 2]]) {
+          const a = az(Math.floor(t*6) + i*9) > .06 ? .85 : .25; halo(c, W*x, H*y, 70, "rgba(" + cor + "," + a*.35 + ")"); c.strokeStyle = "rgba(" + cor + "," + a + ")"; c.lineWidth = 5; c.strokeRect(W*x - 26, H*y - 13, 52, 26); }
+        c.strokeStyle = "rgba(170,210,255,.30)"; c.lineWidth = 1.5; c.beginPath();
+        for (let i = 0; i < 130; i++) { const y = (az(i)*H + t*(620 + 260*az(i + 1))) % H, x = (((az(i + 2)*W - y*.18) % W) + W) % W; c.moveTo(x, y); c.lineTo(x - 5, y + 28); }
+        c.stroke();
+        const raio = (t % 11); if (raio < .12 || (raio > .2 && raio < .28)) { c.fillStyle = "rgba(200,220,255,.14)"; c.fillRect(0, 0, W, H); }
+      } } };
+  function cena(c, id, W, H, t) {
+    const E = ESPECIAIS[id], camada = (nome, pintar) => { const k = id + nome + W + "x" + H;
+      if (!camadas[k]) { const cv3 = document.createElement("canvas"); cv3.width = W; cv3.height = H; pintar(cv3.getContext("2d"), W, H); camadas[k] = cv3; } return camadas[k]; };
+    c.save(); c.drawImage(camada("b", E.base), 0, 0); E.vivo(c, W, H, calmo.matches ? 3 : t); if (E.frente) c.drawImage(camada("f", E.frente), 0, 0); c.restore();
+    c.fillStyle = "rgba(3,3,12,.16)"; c.fillRect(0, 0, W, H);   // escurece um pouco para o jogo se destacar
+  }
+  const ANTIGOS = { crepusculo: 200, oceano: 200, ardosia: 1200, synth: 0, aurora: 0 };   // fundos de cor que saíram da loja
   const CHAVES_REC = Object.keys(NOMES).flatMap(d => Object.keys(REGRAS).map(m => (d === "normal" ? "eco.recorde2" : "eco.recorde2." + d) + (m === "aberto" ? "" : "@" + m)));
   const recDe = k => { let v = 0; try { v = parseInt(localStorage.getItem(k), 10) || 0; } catch (_) {} return Math.max(v, memoria[k] || 0); };
   const FEITOS = {
     coroa: ["Ganhe as 48 estrelas da História", () => estr.reduce((a, b) => a + b, 0) >= 48],
-    aurora: ["Vença os 4 primeiros mundos", () => estr.slice(0, 16).every(n => n > 0)],
-    cometa: ["Faça 300 pontos no Difícil", () => CHAVES_REC.some(k => k.startsWith("eco.recorde2.dificil") && recDe(k) >= 300)],
-    synth: ["Faça 200 pontos em cada um dos 4 mapas", () => Object.keys(REGRAS).every(m => CHAVES_REC.some(k => (m === "aberto" ? !k.includes("@") : k.endsWith("@" + m)) && recDe(k) >= 200))] };
+    cometa: ["Faça 300 pontos no Difícil", () => CHAVES_REC.some(k => k.startsWith("eco.recorde2.dificil") && recDe(k) >= 300)] };
   const ITENS = {};
   const item = (id, tipo, nome, rar) => ITENS[id] = { id, tipo, nome, rar };
   const RAR = { orbita: "comum", flor: "comum", gema: "raro", nebulosa: "epico", coroa: "feito",
     linha: "livre", bolhas: "comum", tracos: "comum", faisca: "comum", fita: "raro", pixels: "raro", arco: "epico", cometa: "feito",
-    original: "livre", crepusculo: "comum", oceano: "comum", ardosia: "epico", synth: "feito", aurora: "feito" };
+    original: "livre" };
   for (const id in SKINS) item(id, "skin", SKINS[id][0], RAR[id] || "rec");
   for (const id in RASTROS) item(id, "rastro", RASTROS[id], RAR[id]);
-  for (const id in CORES) item(id, "tema", CORES[id] ? CORES[id].nome : "Original", RAR[id]);
+  item("original", "tema", "Normal", "livre");
+  for (const id in ESPECIAIS) item(id, "tema", ESPECIAIS[id].nome, ESPECIAIS[id].rar);
   const possui = id => { const it = ITENS[id];
     return it.rar === "livre" || (it.rar === "rec" ? melhor >= SKINS[id][1] : it.rar === "feito" ? FEITOS[id][1]() : dados.itens.includes(id)); };
-  const comoObter = it => it.rar === "rec" ? "Faça " + SKINS[it.id][1] + " pontos no Infinito" : it.rar === "feito" ? FEITOS[it.id][0] : "Compre por " + PRECOS[it.rar] + (it.rar === "epico" ? " moedas" : " ou ganhe na roleta");
+  const comoObter = it => it.rar === "rec" ? "Faça " + SKINS[it.id][1] + " pontos no Infinito" : it.rar === "feito" ? FEITOS[it.id][0] : "Compre por " + PRECOS[it.rar] + (it.rar === "comum" || it.rar === "raro" ? " ou ganhe na roleta" : " moedas");
   const equipado = it => (it.tipo === "skin" ? skin : dados[it.tipo]) === it.id;
   function equipar(id) {
     const it = ITENS[id];
@@ -923,7 +1047,11 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   const curva = (cx, cy, amp, t, n) => Array.from({ length: n }, (_, i) => { const a = t - (n - 1 - i)*.09; return { x: cx + Math.sin(a)*amp, y: cy + Math.sin(a*2)*amp*.3 }; });
   function miniTema(c, id, w, h2) {
-    const T = CORES[id] || TEMAS[0];
+    const E = ESPECIAIS[id];
+    if (E) { const W = 800, H = 1250, k = w/W, y = Math.max(0, Math.min(H - h2/k, H*E.foco - h2/k/2));
+      c.save(); c.beginPath(); c.rect(0, 0, w, h2); c.clip(); c.scale(k, k); c.translate(0, -y); cena(c, id, W, H, relogio); c.restore();
+      c.strokeStyle = E.borda; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h2 - 2); return; }
+    const T = TEMAS[0];
     c.fillStyle = T.arena; c.fillRect(0, 0, w, h2);
     const gr = c.createRadialGradient(w*.3, h2*.3, 0, w*.3, h2*.3, w*.7); gr.addColorStop(0, T.b1); gr.addColorStop(1, "transparent"); c.fillStyle = gr; c.fillRect(0, 0, w, h2);
     c.strokeStyle = T.grade; c.lineWidth = 1; c.beginPath();
@@ -971,13 +1099,23 @@ if (typeof module !== "undefined") module.exports = Eco;
     a.hidden = !livre && !preco;
     a.textContent = livre ? (equipado(it) ? "Equipado" : "Equipar") : "Comprar · " + preco;
     a.disabled = livre ? equipado(it) : dados.moedas < preco;
+    const especial_ = !!ESPECIAIS[visto], rod = $("rodizio"), noLoop = dados.rodizio.includes(visto);
+    rod.hidden = !(especial_ && livre); rod.textContent = noLoop ? "Tirar do rodízio" : "Pôr no rodízio";
+    if (especial_ && livre) { a.textContent = equipado(it) && dados.fundo === "fixo" ? "Em uso sempre" : "Usar sempre"; a.disabled = equipado(it) && dados.fundo === "fixo";
+      $("como").textContent += noLoop && dados.fundo === "muda" ? " No rodízio das fases da História." : ""; }
+    else if (it.id === "original") $("como").textContent = "Normal. As cores mudam a cada fase da História.";
     pintarPrevia();
   }
   $("acao").onclick = () => {
     const it = ITENS[visto], preco = PRECOS[it.rar];
     if (possui(visto)) equipar(visto);
-    else if (preco && dados.moedas >= preco) { dados.moedas -= preco; dados.itens.push(visto); dados.comprados.push(visto); gravar(); pintarSaldo(); tom(660, 990, .2, "triangle"); }
+    else if (preco && dados.moedas >= preco) { dados.moedas -= preco; dados.itens.push(visto); dados.comprados.push(visto); if (ESPECIAIS[visto]) dados.rodizio.push(visto); gravar(); pintarSaldo(); tom(660, 990, .2, "triangle"); }
     pintarColecao();
+  };
+  $("rodizio").onclick = () => {
+    const i = dados.rodizio.indexOf(visto);
+    if (i < 0) { dados.rodizio.push(visto); dados.fundo = "muda"; dados.tema = "original"; pintarPrefs(); } else dados.rodizio.splice(i, 1);
+    gravar(); pintarColecao();
   };
   for (const b of $("abas").children) b.onclick = () => { aba = b.dataset.aba; visto = aba === "skin" ? skin : dados[aba]; pintarColecao(); };
 
@@ -1068,12 +1206,12 @@ if (typeof module !== "undefined") module.exports = Eco;
     if ((modo === "inicio" || modo === "roleta") && !girando && virarDia()) modo === "inicio" ? pintarInicio() : pintarRoleta();
   }
 
-  const lista = v => Array.isArray(v) && v.every(id => typeof id === "string" && Object.hasOwn(ITENS, id) && PRECOS[ITENS[id].rar]);
+  const lista = v => Array.isArray(v) && v.every(id => typeof id === "string" && (Object.hasOwn(ANTIGOS, id) || Object.hasOwn(ITENS, id) && PRECOS[ITENS[id].rar]));
   const data = v => v === "" || (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v));
   const diaOk = v => !!v && data(v.d) && Array.isArray(v.p) && v.p.length === 3 && v.p.every(n => inteiro(n)) && Array.isArray(v.r) && v.r.length === 3 && v.r.every(b => typeof b === "boolean");
   const tipoDe = (id, t) => typeof id === "string" && Object.hasOwn(ITENS, id) && ITENS[id].tipo === t;
   /* campos novos do save: todos opcionais, para aceitar saves antigos */
-  const EXTRAS = { gr: v => inteiro(v), controle: v => ["parado", "canto", "segue"].includes(v), sens: v => ["alta", "media", "baixa"].includes(v), fundo: v => v === "muda" || v === "fixo", itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema"), giros: v => inteiro(v), usados: v => inteiro(v),
+  const EXTRAS = { gr: v => inteiro(v), controle: v => ["parado", "canto", "segue"].includes(v), sens: v => ["alta", "media", "baixa"].includes(v), fundo: v => v === "muda" || v === "fixo", itens: lista, comprados: lista, rastro: v => tipoDe(v, "rastro"), tema: v => tipoDe(v, "tema") || Object.hasOwn(ANTIGOS, String(v)), rodizio: v => Array.isArray(v) && v.every(id => Object.hasOwn(ESPECIAIS, String(id))), giros: v => inteiro(v), usados: v => inteiro(v),
     seco: v => inteiro(v, Eco.GARANTIA - 1), diario: data, bonus: data, dia: diaOk,
     trilha: v => ["classica", "trap", "reggaeton", "funk", "house", "lofi"].includes(v), volTrap: v => inteiro(v, 100), volReg: v => inteiro(v, 100), volFunk: v => inteiro(v, 100), volHouse: v => inteiro(v, 100), volLofi: v => inteiro(v, 100), dPago: data,
     desafio: v => !!v && data(v.d) && inteiro(v.t) && inteiro(v.c, 15) && inteiro(v.n) };
@@ -1081,7 +1219,11 @@ if (typeof module !== "undefined") module.exports = Eco;
     let v = null;
     try { v = JSON.parse(localStorage.getItem(CHAVE)); } catch (_) {}
     if (v) for (const k in EXTRAS) if (EXTRAS[k](v[k])) dados[k] = v[k];
-    for (const k of ["rastro", "tema"]) if (!possui(dados[k])) dados[k] = k === "rastro" ? "linha" : "original";
+    const velhos = dados.comprados.filter(id => Object.hasOwn(ANTIGOS, id));   // devolve as moedas dos fundos que saíram
+    dados.moedas += [...new Set(velhos)].reduce((a, id) => a + ANTIGOS[id], 0);
+    for (const k of ["itens", "comprados"]) dados[k] = dados[k].filter(id => Object.hasOwn(ITENS, id));
+    if (velhos.length) gravar();
+    for (const k of ["rastro", "tema"]) if (!ITENS[dados[k]] || !possui(dados[k])) dados[k] = k === "rastro" ? "linha" : "original";
     if (v && !v.fundo && dados.tema !== "original") dados.fundo = "fixo";   // quem já tinha um tema equipado continua com ele
     try { const sk = localStorage.getItem("eco.skin"); if (Object.hasOwn(SKINS, sk) && possui(sk)) skin = sk; } catch (_) {}
     virarDia();
@@ -1706,9 +1848,9 @@ if (typeof module !== "undefined") module.exports = Eco;
     }
     estr = estr.map((n, i) => Math.max(n, o.estr[i] || 0));
     /* compras: o saldo é o maior total ganho menos tudo que foi comprado, para importar não devolver moedas gastas */
-    const gasto = l => [...new Set(l)].reduce((a, id) => a + PRECOS[ITENS[id].rar], 0);
+    const gasto = l => [...new Set(l)].reduce((a, id) => a + (ITENS[id] ? PRECOS[ITENS[id].rar] : ANTIGOS[id] || 0), 0);
     const giroPago = o.gr || 0;
-    const comprados = [...new Set([...dados.comprados, ...(o.comprados || [])])];
+    const comprados = [...new Set([...dados.comprados, ...(o.comprados || [])])].filter(id => ITENS[id]);
     const ganho = Math.max(dados.moedas + gasto(dados.comprados) + dados.gr, o.moedas + gasto(o.comprados || []) + giroPago);
     dados.gr = Math.max(dados.gr, giroPago);
     dados.moedas = Math.max(0, ganho - gasto(comprados) - dados.gr); dados.comprados = comprados;
@@ -1724,7 +1866,9 @@ if (typeof module !== "undefined") module.exports = Eco;
     else if (o.dia && o.dia.d === dados.dia.d) dados.dia = { d: o.dia.d, p: dados.dia.p.map((n, i) => Math.max(n, o.dia.p[i])), r: dados.dia.r.map((b, i) => b || o.dia.r[i]) };
     dados.volMus = o.volMus; dados.volFx = o.volFx;
     if (possui(o.skin)) equipar(o.skin);
-    for (const k of ["rastro", "tema"]) if (o[k] && possui(o[k])) dados[k] = o[k];
+    for (const k of ["rastro", "tema"]) if (ITENS[o[k]] && possui(o[k])) dados[k] = o[k];
+    dados.itens = dados.itens.filter(id => ITENS[id]);
+    if (o.rodizio) dados.rodizio = [...new Set([...dados.rodizio, ...o.rodizio])].filter(possui);
     virarDia(); gravar();
     try { localStorage.setItem("eco.aventura", JSON.stringify(estr)); } catch (_) {}
     recorde = lerRec(); $("recInicio").textContent = textoRec();
@@ -1835,7 +1979,8 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function desenhar() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const muda = dados.fundo === "muda", T = muda ? cenario() : CORES[dados.tema] || TEMAS[s.fase ? s.fase.mundo : 0];
+    const muda = dados.fundo === "muda" && faseAtual !== null && !!s.fase, E = ESPECIAIS[dados.tema];
+    const T = muda ? cenario() : E ? { ...TEMAS[0], ...E, especial: dados.tema } : TEMAS[s.fase ? s.fase.mundo : 0];
     g.fillStyle = T.fundo; g.fillRect(0, 0, W, H);
     for (const e of estrelas) { g.globalAlpha = .25 + .2*Math.sin(relogio + e.f); g.fillStyle = "#9fb4ff"; g.fillRect(e.x*W, e.y*H, 2, 2); }
     g.globalAlpha = 1;
@@ -1858,6 +2003,10 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (deitado) { g.translate(0, C.L); g.rotate(-Math.PI/2); }
     g.fillStyle = T.arena; g.fillRect(0, 0, C.L, C.A);
     g.save(); g.beginPath(); g.rect(0, 0, C.L, C.A); g.clip();
+    if (T.especial) {
+      if (deitado) { g.save(); g.rotate(Math.PI/2); g.translate(0, -C.L); cena(g, T.especial, C.A, C.L, relogio); g.restore(); }   // a cena fica em pé
+      else cena(g, T.especial, C.L, C.A, relogio);
+    } else {
     brilho(C.L*(.5 + .3*Math.sin(relogio*.13)), C.A*(.3 + .1*Math.cos(relogio*.17)), 420, T.b1);
     brilho(C.L*(.5 - .3*Math.sin(relogio*.11)), C.A*(.72 + .1*Math.sin(relogio*.19)), 380, T.b2);
     g.strokeStyle = g.fillStyle = T.grade; g.lineWidth = 1.5; g.beginPath();
@@ -1872,6 +2021,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     }
     g.stroke();
     if (desenho === "pontos") for (let y = 40; y < C.A; y += 80) for (let x = 40; x < C.L; x += 80) g.fillRect(x - 4, y - 4, 8, 8);
+    }
     g.strokeStyle = "rgba(120,100,255,.13)";
     for (let i = 0; i < 4; i++) { circulo(C.L/2, C.A/2, (relogio*30 + i*190) % 760); g.stroke(); }
     g.fillStyle = "#8fa6ff";   // poeira lenta ao fundo, bem discreta
@@ -2018,7 +2168,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     for (const p of parts) { g.globalAlpha = Math.min(1, p.vida*2); g.fillStyle = p.cor; circulo(p.x, p.y, p.r); g.fill(); }
     g.globalAlpha = 1;
     g.restore();
-    g.strokeStyle = muda || CORES[dados.tema] ? T.borda : "#4b55b8"; g.lineWidth = 3; g.strokeRect(0, 0, C.L, C.A);
+    g.strokeStyle = muda || T.especial ? T.borda : "#4b55b8"; g.lineWidth = 3; g.strokeRect(0, 0, C.L, C.A);
     g.restore();
 
     /* textos sempre em pé, na orientação da tela */
