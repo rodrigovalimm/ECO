@@ -192,6 +192,35 @@ begin
   update public.eco_jogadores set senha = extensions.crypt(p_senha, extensions.gen_salt('bf', 10)) where id = eu and senha is null;
 end $$;
 
+create or replace function public.eco_apelido(p_token text, p_apelido text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare eu uuid := public.eco_eu(p_token);
+begin
+  update public.eco_jogadores set apelido = trim(p_apelido) where id = eu;
+exception
+  when unique_violation then raise exception 'apelido_usado';
+  when check_violation then raise exception 'apelido_ruim';
+end $$;
+
+-- cria a senha (conta antiga) ou troca, conferindo a atual
+create or replace function public.eco_trocar_senha(p_token text, p_atual text, p_nova text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare eu uuid := public.eco_eu(p_token); j public.eco_jogadores;
+begin
+  if length(p_nova) not between 6 and 60 then return jsonb_build_object('erro', 'senha_curta'); end if;
+  select * into j from public.eco_jogadores where id = eu for update;
+  if j.senha is not null then
+    if j.trava > now() then return jsonb_build_object('erro', 'travado'); end if;
+    if extensions.crypt(p_atual, j.senha) <> j.senha then
+      update public.eco_jogadores set erros = case when erros >= 4 then 0 else erros + 1 end,
+        trava = case when erros >= 4 then now() + interval '15 minutes' else trava end where id = eu;
+      return jsonb_build_object('erro', 'atual_errada');
+    end if;
+  end if;
+  update public.eco_jogadores set senha = extensions.crypt(p_nova, extensions.gen_salt('bf', 10)), erros = 0, trava = null where id = eu;
+  return jsonb_build_object('ok', true);
+end $$;
+
 create or replace function public.eco_carregar(p_token text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare eu uuid := public.eco_eu(p_token);
@@ -216,6 +245,7 @@ begin
 end $$;
 
 grant execute on function public.eco_criar(text, text, text), public.eco_login(text, text, text), public.eco_senha(text, text),
+  public.eco_apelido(text, text), public.eco_trocar_senha(text, text, text),
   public.eco_carregar(text), public.eco_salvar(text, text), public.eco_sair(text) to anon;
 revoke execute on function public.eco_eu(text), public.eco_outro(text) from public, anon, authenticated;
 grant execute on function public.eco_entrar(text, text), public.eco_pedir(text, text), public.eco_remover(text, text),

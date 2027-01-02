@@ -207,6 +207,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #comecarDuelo,#amigos .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
 #semConta,#comConta{display:contents}
 #semConta[hidden],#comConta[hidden]{display:none}
+#editarConta{display:contents}
 #conta .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
 #conta [hidden]{display:none!important}
 #cena .cartao{max-width:420px;padding-top:40px}
@@ -345,13 +346,13 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 </div></div>
 <div class="tela" id="ajustes" hidden><div class="cartao">
   <h2>Ajustes</h2>
+  <button type="button" class="sec" id="abrirConta">Conta</button>
   <div class="colunas">
     <div>
       <div class="difs" id="trilhas" role="group" aria-label="Trilha"><button type="button" data-trilha="classica">Clássica</button><button type="button" data-trilha="trap">Trap</button><button type="button" data-trilha="reggaeton">Reggaeton</button><button type="button" data-trilha="funk">Funk</button><button type="button" data-trilha="house">Eletrônica</button><button type="button" data-trilha="lofi">Lo-fi</button><button type="button" data-trilha="meu" hidden>Meu áudio</button></div>
       <h3>Controle</h3>
       <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
       <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
-      <button type="button" class="sec" id="abrirConta">Minha conta</button>
       <h3>Fundo</h3>
       <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Muda a cada fase</button><button type="button" data-v="fixo">Sempre igual</button></div>
       <h3>Som</h3>
@@ -390,7 +391,15 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <p class="dica" id="dicaConta">Não use seu nome completo. Anote a senha: não dá para recuperar.</p>
   <button type="button" class="ouro" id="criarConta">Criar conta</button>
   <button type="button" class="sec" id="fazerLogin">Já tenho conta</button>
-  <button type="button" class="ouro" id="criarSenha">Salvar senha</button>
+  <div id="editarConta" hidden>
+    <h3>Apelido</h3>
+    <input class="campo" id="novoNome" maxlength="12" aria-label="Novo apelido" autocomplete="off">
+    <button type="button" class="sec" id="mudarNome">Mudar apelido</button>
+    <h3 id="tituloSenha">Senha</h3>
+    <input class="campo" id="senhaAtual" type="password" maxlength="60" aria-label="Senha atual" autocomplete="off">
+    <input class="campo" id="novaSenha" type="password" maxlength="60" placeholder="Nova senha (6 ou mais)" aria-label="Nova senha" autocomplete="off">
+    <button type="button" class="ouro" id="salvarSenha">Salvar senha</button>
+  </div>
   <button type="button" class="sec" id="sairConta">Sair da conta</button>
   <button type="button" class="sec" id="pularConta">Jogar sem conta</button>
 </div></div>
@@ -1284,7 +1293,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const ONLINE = { url: "https://uagwpidqyxoppqzinexv.supabase.co", chave: "sb_publishable_UVibeUqDyZT-BByTn94URw_C1F579ur" };   // endereço do projeto e chave pública (sb_publishable_...)
   const AM = "eco.online", ERROS = { apelido_usado: "Esse apelido já existe.", apelido_ruim: "Use de 3 a 12 letras ou números.",
     nao_achei: "Não achei esse apelido.", voce_mesmo: "Esse é você.", ja_tem: "Ele ainda não jogou o seu último desafio.",
-    nao_amigo: "Vocês ainda não são amigos.", senha_curta: "A senha precisa de 6 ou mais caracteres.", login_errado: "Apelido ou senha errados.", travado: "Muitas tentativas. Espere 15 minutos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
+    nao_amigo: "Vocês ainda não são amigos.", senha_curta: "A senha precisa de 6 ou mais caracteres.", login_errado: "Apelido ou senha errados.", atual_errada: "A senha atual está errada.", travado: "Muitas tentativas. Espere 15 minutos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
   let conta = { token: "", nome: "", fila: [] }, painel = null, rank = "inf";
   try { const v = JSON.parse(localStorage.getItem(AM)); if (v && typeof v === "object") conta = { token: String(v.token || ""), nome: String(v.nome || ""), fila: Array.isArray(v.fila) ? v.fila : [] }; } catch (_) {}
   const salvarConta = () => { try { localStorage.setItem(AM, JSON.stringify(conta)); } catch (_) {} };
@@ -1464,7 +1473,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     mostrar("fases");
   }
   function irMenu() { setTimeout(avisarAmigos); setTimeout(salvarNuvem); modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
-  function abrir(id) { modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
+  function abrir(id) { if (id === "ajustes") setTimeout(() => { $("abrirConta").textContent = conta.nome ? "Conta: " + conta.nome : "Criar conta ou entrar"; }); modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
     if (id === "colecao") { aba = "skin"; visto = skin; pintarColecao(); }
     if (id === "roleta") { $("premio").textContent = ""; pintarRoleta(); }
     mostrar(id); }
@@ -1903,17 +1912,22 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("atualizar").onclick = () => atualizar();
   $("qualRank").onclick = e => { if (e.target.dataset.rank) { rank = e.target.dataset.rank; pintarAmigos(); } };
   /* ---- conta: apelido e senha, progresso salvo no servidor ---- */
-  let enviado = "", temSenha = true, ocupado = false;
+  let enviado = "", temSenha = null, ocupado = false;   // null: o servidor ainda não respondeu
   const novoToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
   const avisoConta = t => { $("msgConta").textContent = t; };
   function pintarConta() {
     const dentro = !!conta.nome;
     $("tituloConta").textContent = dentro ? "Olá, " + conta.nome : "Sua conta";
-    for (const id of ["meuNome", "criarConta", "fazerLogin", "dicaConta"]) $(id).hidden = dentro;
-    $("minhaSenha").hidden = dentro && temSenha; $("criarSenha").hidden = !dentro || temSenha; $("sairConta").hidden = !dentro || !temSenha;
+    for (const id of ["meuNome", "minhaSenha", "criarConta", "fazerLogin", "dicaConta"]) $(id).hidden = dentro;
+    $("editarConta").hidden = !dentro;
+    $("novoNome").value = conta.nome;
+    $("senhaAtual").hidden = temSenha === false;
+    $("senhaAtual").placeholder = temSenha ? "Senha atual" : "Senha atual (vazio se nunca criou)";
+    $("tituloSenha").textContent = temSenha === false ? "Crie uma senha" : "Senha";
+    $("sairConta").hidden = !dentro || !temSenha;   // sem senha, sair perderia a conta
     $("pularConta").textContent = dentro ? "Voltar" : "Jogar sem conta";
   }
-  function telaConta(msg) { abrir("conta"); try { localStorage.setItem("eco.perguntou", "1"); } catch (_) {} $("minhaSenha").value = ""; pintarConta(); avisoConta(msg || ""); if (conta.nome) sincronizar(); }
+  function telaConta(msg) { abrir("conta"); $("senhaAtual").value = $("novaSenha").value = ""; try { localStorage.setItem("eco.perguntou", "1"); } catch (_) {} $("minhaSenha").value = ""; pintarConta(); avisoConta(msg || ""); if (conta.nome) sincronizar(); }
   async function salvarNuvem() {
     if (!ONLINE.url || !conta.nome) return;
     const c = gerarCodigo(); if (c === enviado) return;
@@ -1950,15 +1964,25 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   $("criarConta").onclick = () => acessar(true);
   $("fazerLogin").onclick = () => acessar(false);
-  $("criarSenha").onclick = async () => {
-    if ($("minhaSenha").value.length < 6) return avisoConta(ERROS.senha_curta);
-    try { await rpc("eco_senha", { p_senha: $("minhaSenha").value }); $("minhaSenha").value = ""; temSenha = true; pintarConta(); avisoConta("Senha salva."); } catch (e) { avisoConta(explicar(e)); }
+  $("mudarNome").onclick = async () => {
+    const nome = $("novoNome").value.trim();
+    if (!/^[A-Za-z0-9À-ÿ_ ]{3,12}$/.test(nome)) return avisoConta(ERROS.apelido_ruim);
+    try { await rpc("eco_apelido", { p_apelido: nome }); conta.nome = nome; salvarConta(); pintarConta(); avisoConta("Apelido alterado."); } catch (e) { avisoConta(explicar(e)); }
+  };
+  $("salvarSenha").onclick = async () => {
+    const nova = $("novaSenha").value;
+    if (nova.length < 6) return avisoConta(ERROS.senha_curta);
+    try {
+      const r = await rpc("eco_trocar_senha", { p_atual: $("senhaAtual").value, p_nova: nova });
+      if (r && r.erro) return avisoConta(ERROS[r.erro]);
+      temSenha = true; $("senhaAtual").value = $("novaSenha").value = ""; pintarConta(); avisoConta("Senha salva.");
+    } catch (e) { avisoConta(explicar(e)); }
   };
   $("sairConta").onclick = async e => {
     const b = e.currentTarget; if (b.textContent === "Sair da conta") { b.textContent = "Confirmar saída"; return; }
     b.textContent = "Sair da conta"; await salvarNuvem();
     try { await rpc("eco_sair", {}); } catch (_) {}
-    conta = { token: "", nome: "", fila: [] }; enviado = ""; salvarConta(); $("meuNome").value = ""; pintarConta(); avisoConta("Você saiu. O progresso continua neste aparelho.");
+    conta = { token: "", nome: "", fila: [] }; temSenha = null; enviado = ""; salvarConta(); $("meuNome").value = ""; pintarConta(); avisoConta("Você saiu. O progresso continua neste aparelho.");
   };
   $("pularConta").onclick = irMenu; $("abrirConta").onclick = () => telaConta(); $("entrar").onclick = () => telaConta();
   document.addEventListener("visibilitychange", () => { if (document.hidden) salvarNuvem(); });
@@ -1992,7 +2016,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
-  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo","minhaSenha"].includes(e.target.id)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo","minhaSenha","novoNome","senhaAtual","novaSenha"].includes(e.target.id)) e.preventDefault(); });
 
   const MOVE = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] };
   addEventListener("keydown", e => {
