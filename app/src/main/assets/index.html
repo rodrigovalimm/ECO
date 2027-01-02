@@ -69,7 +69,6 @@ summary{cursor:pointer;padding:8px;color:#7ff3ff}
 #modos details{margin-top:0}
 #recInicio:empty{display:none}
 #ajustes .cartao{max-width:620px}
-#ajustes .colunas{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
 }
 .principal{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:14px}
 .principal button{margin:0;font-size:20px;padding:14px 30px}
@@ -166,8 +165,8 @@ textarea{background:var(--tinta);border:3px solid var(--tinta);font-family:ui-mo
 #audio svg{width:24px;height:24px;fill:currentColor}
 #audio button[aria-pressed=false]{background:#2b2752!important;color:#8d87b5}
 #audio button[aria-pressed=false]::after{content:"";position:absolute;width:34px;height:5px;background:var(--coral);border:2px solid var(--tinta);border-radius:4px;transform:rotate(-45deg)}
-#audio #abrirAjustes{display:none}
-body[data-tela=inicio] #audio #abrirAjustes{display:grid}
+#audio #abrirAjustes,#audio #abrirNovidades{display:none}
+body[data-tela=inicio] #audio #abrirAjustes,body[data-tela=inicio] #audio #abrirNovidades{display:grid}
 /* início */
 #inicio{flex-direction:column;justify-content:space-between;padding:0;overflow:hidden}
 #carteira{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));margin:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 16px 0 10px;background:var(--tinta);border-radius:99px;font-size:20px;color:var(--sol)}
@@ -209,6 +208,16 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #recFim:empty{display:none}
 #recFim.novo{display:inline-block;margin:4px 0;padding:3px 14px;background:var(--sol);color:var(--tinta);border-radius:99px;font-size:15px;text-shadow:none}
 #ajustes h3{margin:18px 0 8px}
+#ajustes [data-painel]{min-height:260px;padding:4px 0 14px}
+#ajustes [data-painel=conta]>button,#ajustes [data-painel=dev]>button{display:block;width:100%;max-width:320px;margin:14px auto}
+#abasAj{margin-bottom:6px}
+#novidades{padding-top:66px}
+#versao{display:block;margin:0 auto 12px;padding:4px 16px;background:var(--sol);color:var(--tinta);border:3px solid var(--tinta);border-radius:99px;font:inherit;font-size:16px}
+#listaNovidades{text-align:left;max-width:360px;margin:0 auto 14px}
+#listaNovidades h3{margin:16px 0 6px;color:var(--ciano)}
+#listaNovidades ul{margin:0;padding-left:20px}
+#listaNovidades li{margin:6px 0;line-height:1.35}
+#seloDev{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));margin:0;padding:2px 12px;background:var(--coral);border-radius:99px;font-size:12px;pointer-events:none}
 #ajustes .difs{margin-bottom:6px}
 .campo{display:block;width:100%;max-width:320px;margin:10px auto;padding:12px 14px;border:3px solid var(--tinta);border-radius:14px;background:var(--tinta);color:#fff;font-size:16px;-webkit-user-select:text;user-select:text}
 #escolha{background:rgba(20,14,54,.94)}
@@ -242,8 +251,9 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 </head>
 <body data-tela="inicio">
 <canvas id="tela" aria-label="Arena do jogo Eco"></canvas>
-<div id="audio"><button id="musica" type="button" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="6" cy="17" r="3.4"/><circle cx="17" cy="15" r="3.4"/></svg></button><button id="som" type="button" aria-label="Efeitos" title="Efeitos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8.5c2 2 2 5 0 7M18.8 6c3.4 3.4 3.4 8.6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="pausaBtn" type="button" aria-label="Pausar ou sair" title="Pausar ou sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><button id="abrirAjustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.7 1.7.7 2.3-1.5 2.8 2.8-1.5 2.3.7 1.7 2.7.6v4l-2.7.6-.7 1.7 1.5 2.3-2.8 2.8-2.3-1.5-1.7.7L14 22h-4l-.6-2.7-1.7-.7-2.3 1.5-2.8-2.8 1.5-2.3-.7-1.7L.7 14v-4l2.7-.6.7-1.7-1.5-2.3 2.8-2.8 2.3 1.5 1.7-.7zM12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/></svg></button></div>
+<div id="audio"><button id="musica" type="button" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="6" cy="17" r="3.4"/><circle cx="17" cy="15" r="3.4"/></svg></button><button id="som" type="button" aria-label="Efeitos" title="Efeitos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8.5c2 2 2 5 0 7M18.8 6c3.4 3.4 3.4 8.6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="pausaBtn" type="button" aria-label="Pausar ou sair" title="Pausar ou sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><button id="abrirNovidades" type="button" aria-label="Novidades" title="Novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a2 2 0 012 2v.4c2.8.9 4.500 3.4 4.500 6.600v4l2 3v1h-17v-1l2-3v-4c0-3.200 1.700-5.700 4.500-6.600V4a2 2 0 012-2zM9.500 20.500h5a2.500 2.500 0 01-5 0z"/></svg></button><button id="abrirAjustes" type="button" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 2.7 1.7.7 2.3-1.5 2.8 2.8-1.5 2.3.7 1.7 2.7.6v4l-2.7.6-.7 1.7 1.5 2.3-2.8 2.8-2.3-1.5-1.7.7L14 22h-4l-.6-2.7-1.7-.7-2.3 1.5-2.8-2.8 1.5-2.3-.7-1.7L.7 14v-4l2.7-.6.7-1.7-1.5-2.3 2.8-2.8 2.3 1.5 1.7-.7zM12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/></svg></button></div>
 <div class="tela" id="inicio">
+  <p id="seloDev" hidden>MODO DEV</p>
   <p class="saldo" id="carteira"><i class="moeda"></i><b data-saldo>0</b></p>
   <div id="palco">
     <div id="marca"><h1>ECO</h1><div id="mascote" aria-hidden="true"><i></i><i></i><i></i></div></div>
@@ -365,29 +375,51 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 </div></div>
 <div class="tela" id="ajustes" hidden><div class="cartao">
   <h2>Ajustes</h2>
-  <button type="button" class="sec" id="abrirConta">Conta</button>
-  <div class="colunas">
-    <div>
-      <div class="difs" id="trilhas" role="group" aria-label="Trilha"><button type="button" data-trilha="classica">Clássica</button><button type="button" data-trilha="trap">Trap</button><button type="button" data-trilha="reggaeton">Reggaeton</button><button type="button" data-trilha="funk">Funk</button><button type="button" data-trilha="house">Eletrônica</button><button type="button" data-trilha="lofi">Lo-fi</button><button type="button" data-trilha="meu" hidden>Meu áudio</button></div>
-      <h3>Controle</h3>
-      <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
-      <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
-      <h3>Fundo</h3>
-      <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Muda a cada fase</button><button type="button" data-v="fixo">Sempre igual</button></div>
-      <h3>Som</h3>
+  <div class="difs" id="abasAj" role="group" aria-label="Seção"><button type="button" data-aj="som" aria-pressed="true">Som</button><button type="button" data-aj="jogo" aria-pressed="false">Jogo</button><button type="button" data-aj="conta" aria-pressed="false">Conta</button><button type="button" data-aj="dev" aria-pressed="false" hidden>Dev</button></div>
+  <div data-painel="som">
+      <h3>Volume</h3>
       <label><span id="nomeVol">Música</span> <output id="volMusN"></output><input type="range" id="volMus" min="0" max="100" step="5"></label>
       <label>Efeitos <output id="volFxN"></output><input type="range" id="volFx" min="0" max="100" step="5"></label>
+      <h3>Trilha</h3>
+      <div class="difs" id="trilhas" role="group" aria-label="Trilha"><button type="button" data-trilha="classica">Clássica</button><button type="button" data-trilha="trap">Trap</button><button type="button" data-trilha="reggaeton">Reggaeton</button><button type="button" data-trilha="funk">Funk</button><button type="button" data-trilha="house">Eletrônica</button><button type="button" data-trilha="lofi">Lo-fi</button><button type="button" data-trilha="meu" hidden>Meu áudio</button></div>
       <button type="button" class="sec" id="meuAudio">Tocar música do meu aparelho</button>
       <input type="file" id="arquivo" accept="audio/*" hidden>
       <p id="msgAudio" role="status"><small>Seu arquivo vale só nesta sessão: ao recarregar, escolha de novo.</small></p>
-      </div>
-    <div>
+  </div>
+  <div data-painel="jogo" hidden>
+      <h3>Controle</h3>
+      <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
+      <h3>Sensibilidade</h3>
+      <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
+      <h3>Fundo</h3>
+      <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Muda a cada fase</button><button type="button" data-v="fixo">Sempre igual</button></div>
+  </div>
+  <div data-painel="conta" hidden>
+      <button type="button" class="sec" id="abrirConta">Conta</button>
       <details><summary>Backup do progresso</summary>
       <textarea id="codigo" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" aria-label="Código do progresso" placeholder="Cole aqui um código para importar"></textarea>
       <div class="linha"><button type="button" class="sec" id="exportar">Exportar</button><button type="button" class="sec" id="importar">Importar</button></div>
       <p id="msgCodigo" role="status"><small>Importar soma ao que você já tem: fica sempre o melhor.</small></p>
       </details>
-    </div>
+  </div>
+  <div data-painel="dev" hidden>
+      <button type="button" class="sec" id="devImortal" aria-pressed="false">Imortal: não</button>
+      <button type="button" class="sec" id="devBloquear">Bloquear itens da loja</button>
+      <button type="button" class="sec" id="devLiberar">Liberar itens e moedas</button>
+      <button type="button" class="sec" id="devZerar">Recomeçar o teste</button>
+      <button type="button" class="ouro" id="devSair">Sair do modo dev</button>
+      <p><small>Tudo aqui fica separado do seu progresso de verdade e não vai para o ranking.</small></p>
+  </div>
+  <button type="button" class="sec voltar">Voltar</button>
+</div></div>
+<div class="tela" id="novidades" hidden><div class="cartao">
+  <h2>Novidades</h2>
+  <button type="button" id="versao"></button>
+  <div id="listaNovidades"></div>
+  <div id="entradaDev" hidden>
+    <input class="campo" id="senhaDev" type="password" maxlength="30" placeholder="Senha" aria-label="Senha" autocomplete="off">
+    <button type="button" class="sec" id="entrarDev">Entrar</button>
+    <p id="msgDev" role="status"></p>
   </div>
   <button type="button" class="sec voltar">Voltar</button>
 </div></div>
@@ -798,6 +830,27 @@ if (typeof module !== "undefined") module.exports = Eco;
 "use strict";
 (() => {
   const { C } = Eco, $ = id => document.getElementById(id);
+  /* modo dev: tudo é gravado em chaves "dev.", separado do progresso de verdade, e o online fica desligado */
+  const disco_ = () => window.localStorage;
+  let DEV = false; try { DEV = disco_().getItem("eco.dev") === "1"; } catch (_) {}
+  const P = DEV ? "dev." : "";
+  const localStorage = { getItem: k => disco_().getItem(P + k), setItem: (k, v) => disco_().setItem(P + k, v),
+    get length() { return disco_().length; }, key: i => { const k = disco_().key(i) || ""; return k.startsWith(P) ? k.slice(P.length) : ""; } };
+  /* a cada versão nova: trocar VERSAO_JOGO e pôr um bloco no começo de NOVIDADES */
+  const VERSAO_JOGO = "0.14";
+  const NOVIDADES = [["Da versão 0.11 até a 0.14", [
+    "Conta no topo dos Ajustes: crie ou troque a senha e mude o apelido.",
+    "Roleta nova, com animações, carta de prêmio e prêmios mais equilibrados.",
+    "Skins animadas novas, algumas liberadas jogando a História.",
+    "As skins antigas foram redesenhadas. Quem já tinha continua com elas.",
+    "Mais 11 skins na loja, do Gato ao Dragão e à Fênix.",
+    "6 rastros especiais: Chamas, Corações, Notas, Estrelas, Relâmpago e Galáxia.",
+    "Itens bloqueados agora aparecem coloridos na Coleção.",
+    "Ajustes organizados em abas: Som, Jogo e Conta.",
+    "Esta tela de Novidades, que abre sozinha quando o jogo atualiza."]]];
+  let jaJogava = false, vista = "";
+  try { jaJogava = !!(localStorage.getItem("eco.save") || localStorage.getItem("eco.perguntou")); vista = localStorage.getItem("eco.versao") || ""; } catch (_) {}
+  const marcarVista = () => { try { localStorage.setItem("eco.versao", VERSAO_JOGO); } catch (_) {} };
   const cv = $("tela"), g = cv.getContext("2d");
   let deitado = false, ondas = [], W = 0, H = 0, dpr = 1, escala = 1, ox = 0, oy = 0;
   let modo = "inicio", s = Eco.novo(), parts = [], rastro = [], tremor = 0, relogio = 0, fimEm = 0;
@@ -1236,7 +1289,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   item("original", "tema", "Normal", "livre");
   for (const id in ESPECIAIS) item(id, "tema", ESPECIAIS[id].nome, ESPECIAIS[id].rar);
   const possui = id => { const it = ITENS[id];
-    return it.rar === "livre" || (it.rar === "rec" ? melhor >= SKINS[id][1] : it.rar === "feito" ? FEITOS[id][1]() : dados.itens.includes(id)); };
+    return it.rar === "livre" || DEV && (it.rar === "rec" || it.rar === "feito") || (it.rar === "rec" ? melhor >= SKINS[id][1] : it.rar === "feito" ? FEITOS[id][1]() : dados.itens.includes(id)); };
   const comoObter = it => it.rar === "rec" ? "Faça " + SKINS[it.id][1] + " pontos no Infinito" : it.rar === "feito" ? FEITOS[it.id][0] : "Compre por " + PRECOS[it.rar] + (it.rar === "comum" || it.rar === "raro" ? " ou ganhe na roleta" : " moedas");
   const equipado = it => (it.tipo === "skin" ? skin : dados[it.tipo]) === it.id;
   function equipar(id) {
@@ -1535,7 +1588,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     try { const sk = localStorage.getItem("eco.skin"); if (Object.hasOwn(SKINS, sk) && possui(sk)) skin = sk; } catch (_) {}
     virarDia();
   })();
-  const liberada = i => i === 0 || estr[i - 1] > 0;
+  const liberada = i => DEV || i === 0 || estr[i - 1] > 0;
   const marcas = n => "★".repeat(n) + "☆".repeat(3 - n);
   let diario = false, especial = null, duelo = null;
   const COR_J = ["#1fb5d8", "#ff8a3d"];
@@ -1575,7 +1628,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("unid").textContent = placar; $("moedasFim").textContent = ""; $("recFim").textContent = ""; $("recFim").className = "";
   }
   /* ---- amigos online (Supabase) ---- */
-  const ONLINE = { url: "https://uagwpidqyxoppqzinexv.supabase.co", chave: "sb_publishable_UVibeUqDyZT-BByTn94URw_C1F579ur" };   // endereço do projeto e chave pública (sb_publishable_...)
+  const ONLINE = { url: DEV ? "" : "https://uagwpidqyxoppqzinexv.supabase.co", chave: "sb_publishable_UVibeUqDyZT-BByTn94URw_C1F579ur" };   // endereço do projeto e chave pública (sb_publishable_...)
   const AM = "eco.online", ERROS = { apelido_usado: "Esse apelido já existe.", apelido_ruim: "Use de 3 a 12 letras ou números.",
     nao_achei: "Não achei esse apelido.", voce_mesmo: "Esse é você.", ja_tem: "Ele ainda não jogou o seu último desafio.",
     nao_amigo: "Vocês ainda não são amigos.", senha_curta: "A senha precisa de 6 ou mais caracteres.", login_errado: "Apelido ou senha errados.", atual_errada: "A senha atual está errada.", travado: "Muitas tentativas. Espere 15 minutos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
@@ -1619,7 +1672,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   async function atualizar(msg) {
     const ligado = !!(ONLINE.url && ONLINE.chave);
     $("semConta").hidden = !ligado || !!conta.nome; $("comConta").hidden = !ligado || !conta.nome;
-    if (!ligado) return aviso("O online ainda não foi ligado.");
+    if (!ligado) return aviso(DEV ? "No modo dev o online fica desligado." : "O online ainda não foi ligado.");
     if (!conta.nome) return aviso(msg || "");
     aviso(msg || "Carregando...");
     try {
@@ -1758,7 +1811,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     mostrar("fases");
   }
   function irMenu() { setTimeout(avisarAmigos); setTimeout(salvarNuvem); modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
-  function abrir(id) { if (id === "ajustes") setTimeout(() => { $("abrirConta").textContent = conta.nome ? "Conta: " + conta.nome : "Criar conta ou entrar"; }); modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
+  function abrir(id) { if (id === "novidades") pintarNovidades(); if (id === "ajustes") setTimeout(() => { $("abrirConta").textContent = conta.nome ? "Conta: " + conta.nome : "Criar conta ou entrar"; }); modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
     if (id === "colecao") { aba = "skin"; visto = skin; pintarColecao(); }
     if (id === "roleta") { $("premio").textContent = ""; pintarRoleta(); }
     mostrar(id); }
@@ -1981,7 +2034,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function soltar() { joy = null; }
 
-  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["conta","cena","escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
+  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["novidades","conta","cena","escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
   function comecar() {
     ligarAudio();
     $("copiarFim").textContent = "Copiar resultado";
@@ -2116,7 +2169,47 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("aventura").onclick = verMundos; $("voltarMenu").onclick = irMenu; $("navAventura").onclick = verMundos; $("voltarMundos").onclick = verMundos;
   $("pausaBtn").onclick = e => { e.currentTarget.blur(); pausar(); }; $("sair").onclick = sair; $("reiniciarFase").onclick = () => { guardarRec(); if (especial === "duelo") duelo = null; comecar(); };
   $("rapido").onclick = jogarRapido;
-  for (const [b, id] of [["abrirModos","modos"],["abrirColecao","colecao"],["abrirAjustes","ajustes"],["abrirRoleta","roleta"],["abrirMissoes","telaMissoes"]]) $(b).onclick = () => abrir(id);
+
+  /* novidades, abas dos ajustes e modo dev */
+  let toques = 0, imortal = false;
+  function pintarNovidades() {
+    marcarVista(); toques = 0; $("entradaDev").hidden = true; $("senhaDev").value = ""; $("msgDev").textContent = "";
+    $("versao").textContent = "Versão " + VERSAO_JOGO;
+    $("listaNovidades").textContent = "";
+    for (const [titulo, linhas] of NOVIDADES) {
+      const h = document.createElement("h3"), ul = document.createElement("ul"); h.textContent = titulo;
+      for (const t of linhas) { const li = document.createElement("li"); li.textContent = t; ul.append(li); }
+      $("listaNovidades").append(h, ul);
+    }
+  }
+  $("versao").onclick = () => { if (!DEV && ++toques >= 7) $("entradaDev").hidden = false; };
+  const trocarModo = ligar => { try { disco_().setItem("eco.dev", ligar ? "1" : "0"); } catch (_) {} location.reload(); };
+  $("entrarDev").onclick = () => {
+    if (soma("eco|" + $("senhaDev").value.trim().toLowerCase()) !== "1qjf7o0") { $("msgDev").textContent = "Senha errada."; return; }
+    try {   // primeira vez: parte de uma cópia do progresso de verdade, sem a conta
+      const d = disco_();
+      if (!d.getItem("dev.eco.save")) for (const k of Object.keys(d)) if (k.startsWith("eco.") && k !== "eco.online" && k !== "eco.dev") d.setItem("dev." + k, d.getItem(k));
+      d.setItem("dev.eco.perguntou", "1");
+    } catch (_) {}
+    trocarModo(true);
+  };
+  const liberarTudo = () => { dados.itens = Object.keys(ITENS).filter(id => PRECOS[ITENS[id].rar]); dados.moedas = 999999; gravar(); pintarSaldo(); };
+  for (const b of $("abasAj").children) b.onclick = () => {
+    for (const o of $("abasAj").children) o.setAttribute("aria-pressed", o === b);
+    for (const p of document.querySelectorAll("[data-painel]")) p.hidden = p.dataset.painel !== b.dataset.aj;
+  };
+  if (DEV) {
+    $("abasAj").querySelector("[data-aj=dev]").hidden = false; $("seloDev").hidden = false;
+    document.querySelector("#ajustes details").hidden = true;   // backup do teste não pode ir para o progresso de verdade
+    $("devImortal").onclick = e => { imortal = !imortal; e.currentTarget.textContent = "Imortal: " + (imortal ? "sim" : "não"); e.currentTarget.setAttribute("aria-pressed", imortal); };
+    $("devLiberar").onclick = e => { liberarTudo(); e.currentTarget.textContent = "Liberado"; };
+    $("devBloquear").onclick = e => { dados.itens = []; dados.comprados = []; skin = "ciano"; dados.rastro = "linha"; dados.tema = "original"; dados.rodizio = []; try { localStorage.setItem("eco.skin", skin); } catch (_) {} gravar(); e.currentTarget.textContent = "Bloqueados"; };
+    $("devZerar").onclick = () => { try { const d = disco_(); for (const k of Object.keys(d)) if (k.startsWith("dev.")) d.removeItem(k); d.setItem("dev.eco.perguntou", "1"); d.setItem("dev.eco.versao", VERSAO_JOGO); } catch (_) {} location.reload(); };
+    $("devSair").onclick = () => trocarModo(false);
+    try { if (!localStorage.getItem("eco.devPronto")) { liberarTudo(); localStorage.setItem("eco.devPronto", "1"); } } catch (_) {}
+  }
+  if (!jaJogava) marcarVista(); else if (vista !== VERSAO_JOGO) abrir("novidades");
+  for (const [b, id] of [["abrirModos","modos"],["abrirColecao","colecao"],["abrirAjustes","ajustes"],["abrirNovidades","novidades"],["abrirRoleta","roleta"],["abrirMissoes","telaMissoes"]]) $(b).onclick = () => abrir(id);
   for (const b of document.querySelectorAll(".voltar")) b.onclick = irMenu;
   $("seguir").onclick = proximaFala; $("pular").onclick = () => { fila = []; depois(); };
   $("rever").onclick = () => { const mu = mundoVisto, venceu = estr[mu*4 + 3] > 0; contar([...HISTORIA[mu][0], ...(venceu ? HISTORIA[mu][1] : [])], () => verFases(mu)); };
@@ -2225,7 +2318,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     ocupado = true;
     try {
       const o = await rpc("eco_carregar", {});
-      if (["inicio", "conta"].includes(modo)) {   // nunca mexe no progresso no meio de uma partida
+      if (["inicio", "conta", "novidades"].includes(modo)) {   // nunca mexe no progresso no meio de uma partida
         temSenha = !!o.senha; conta.nome = o.apelido; salvarConta();
         const l = o.progresso && lerCodigo(o.progresso); if (l) aplicar(l);
         await salvarNuvem();
@@ -2274,7 +2367,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("pularConta").onclick = irMenu; $("abrirConta").onclick = () => telaConta(); $("entrar").onclick = () => telaConta();
   document.addEventListener("visibilitychange", () => { if (document.hidden) salvarNuvem(); });
   { let perguntou = false; try { perguntou = !!localStorage.getItem("eco.perguntou"); } catch (_) {}
-    setTimeout(() => { if (!ONLINE.url) return; if (conta.nome) sincronizar(); else if (!perguntou) telaConta("Escolha um apelido para salvar seu progresso e jogar com amigos."); }); }
+    setTimeout(() => { if (!ONLINE.url) return; if (conta.nome) sincronizar(); else if (!perguntou && modo === "inicio") telaConta("Escolha um apelido para salvar seu progresso e jogar com amigos."); }); }
   $("adicionar").onclick = () => { const n = $("nomeAmigo").value.trim(); if (!n) return aviso("Escreva o apelido do amigo.");
     agir("eco_pedir", { p_apelido: n }, r => { $("nomeAmigo").value = ""; return r === "amigos" ? "Agora vocês são amigos." : "Pedido enviado."; }); };
   $("comecarDuelo").onclick = () => { nomesDuelo = ["nomeA", "nomeB"].map((id, i) => $(id).value.trim().slice(0, 10) || "J" + (i + 1)); especial = "duelo"; duelo = null; faseAtual = null; comecar(); };
@@ -2303,7 +2396,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
-  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo","minhaSenha","novoNome","senhaAtual","novaSenha"].includes(e.target.id)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo","minhaSenha","novoNome","senhaAtual","novaSenha","senhaDev"].includes(e.target.id)) e.preventDefault(); });
 
   const MOVE = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] };
   addEventListener("keydown", e => {
@@ -2599,6 +2692,10 @@ if (typeof module !== "undefined") module.exports = Eco;
     if (modo === "jogo") {
       const [dx, dy] = entrada();
       Eco.avancar(s, dx, dy, dt);
+      if (DEV && imortal && s.fim && s.fim !== "vitoria" && s.fim !== "turno") {   // dev: ignora a morte
+        if (s.fim === "tempo") s.limite = 0;
+        s.fim = null; s.golpe = null; s.assassino = null; s.ancora.t = s.t;
+      }
       rastro.push({ x: s.x, y: s.y }); if (rastro.length > 28) rastro.shift();
       for (const ev of s.eventos.splice(0)) {
         if (ev.tipo === "coleta") { if (!s.duelo) { ganhar(1); progredir("cristais", 1); } faiscas(ev.x, ev.y, "#54f5c0", 40, 320); onda(ev.x, ev.y, "#54f5c0", 110, .45); tremor = Math.max(tremor, .2); const f = 660 * 2**([0,2,4,7,9][(s.cristais - 1) % 5]/12); tom(f, f, .15, "triangle"); }
