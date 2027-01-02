@@ -48,7 +48,7 @@ button:disabled{opacity:.45;cursor:default}
 #diaInfo:empty{display:none}
 #inicio p:has(#diaInfo:empty){display:none}
 #trilhas{flex-wrap:wrap}
-#roda{position:static;width:min(200px,56vw,30vh);height:auto;aspect-ratio:1;margin:6px auto}
+#roda{position:static;width:min(320px,86vw,46vh);height:auto;aspect-ratio:1;margin:6px auto}
 #premio{min-height:1.5em;font-weight:700;color:#ffd166;margin:4px 0}
 #chances{list-style:none;font-size:13px;color:#c5d0ee;line-height:1.5}
 #mapas button{padding:7px 10px;font-size:13px}
@@ -106,7 +106,7 @@ h2{color:#7ff3ff;font-weight:300;letter-spacing:.08em}
 #modos .principal button{padding:11px 20px;font-size:18px}
 #inicio .cartao,#colecao .cartao,#roleta .cartao{max-width:620px}
 #inicio .colunas,#colecao .colunas,#roleta .colunas{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
-#roda{width:min(210px,52vh)}
+#roda{width:min(300px,62vh)}
 #inicio h1{font-size:40px;line-height:1.1}
 #inicio p{margin:4px 0}
 #rapido{padding:12px}
@@ -135,8 +135,20 @@ details{background:var(--placa);border:3px solid var(--tinta)}
 .grade button small{color:#ddd6ff}
 input[type=range]{accent-color:var(--sol)}label output{color:var(--sol)}
 textarea{background:var(--tinta);border:3px solid var(--tinta);font-family:ui-monospace,monospace}
-#previa,#roda{border:4px solid var(--tinta);box-shadow:0 6px 0 var(--tinta)}
-#roda{border-radius:50%}
+#previa{border:4px solid var(--tinta);box-shadow:0 6px 0 var(--tinta)}
+#roda{border-radius:50%;filter:drop-shadow(0 7px 0 var(--tinta))}
+#barraGarantia{display:flex;gap:5px;justify-content:center;margin-top:10px}
+#barraGarantia i{width:30px;height:10px;border-radius:9px;background:var(--placa);border:2px solid var(--tinta)}
+#barraGarantia i.cheio{background:var(--sol)}
+#revela{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,28,.82);z-index:20}
+#revela[hidden]{display:none}
+#carta{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(300px,84vw);max-height:96vh;overflow:auto;padding:18px;border-radius:24px;border:5px solid var(--cor);background:var(--placa);box-shadow:0 0 40px var(--cor);animation:surge .35s cubic-bezier(.2,1.6,.4,1)}
+#cartaArte{position:static;width:min(180px,34vh);height:auto;aspect-ratio:1}
+#cartaTipo,#cartaNome{margin:0;font-family:Lilita,system-ui,sans-serif}
+#cartaNome{font-size:26px}
+#cartaUsar{background:var(--sol);color:var(--tinta)}
+@keyframes surge{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){#carta{animation:none}}
 #chances{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:14px;list-style:none}
 #chances li{background:var(--placa);border-radius:99px;padding:3px 12px}
 #missoes{margin:0}
@@ -291,20 +303,27 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <h2>Roleta</h2>
   <p class="saldo"><i class="moeda"></i><b data-saldo>0</b> moedas</p>
   <div class="colunas">
-    <div><canvas id="roda" width="440" height="440" aria-hidden="true"></canvas></div>
+    <div><canvas id="roda" width="660" height="660" aria-hidden="true"></canvas></div>
     <div>
       <p id="premio" role="status"></p>
       <button type="button" id="girar">Girar</button>
       <button type="button" class="sec" id="comprarGiro">Girar por 150 <i class="moeda"></i></button>
+      <div id="barraGarantia" aria-hidden="true"></div>
       <p id="garantia"></p>
+      <details><summary>Chances e regras</summary>
       <ul id="chances" aria-label="Chances"></ul>
-      <details><summary>Regras</summary>
-      <p><small>1 giro por dia e 1 ao completar as missões (guarda até 5). Giro extra custa 150 moedas ganhas jogando. Moedas não são vendidas. Itens não se repetem: se esgotados, paga 150. Exclusivos não saem.</small></p>
+      <p><small>As 12 fatias têm a mesma chance. Item garantido a cada 6 giros. 1 giro por dia e 1 ao completar as missões (guarda até 5). Giro extra custa 150 moedas ganhas jogando; moedas não são vendidas. Itens não se repetem: quando acabam, a fatia paga 100.</small></p>
       </details>
     </div>
   </div>
   <button type="button" class="sec voltar">Voltar</button>
-</div></div>
+</div>
+<div id="revela" hidden><div id="carta">
+  <p id="cartaTipo"></p><canvas id="cartaArte" width="360" height="360" aria-hidden="true"></canvas>
+  <h3 id="cartaNome"></h3>
+  <button type="button" id="cartaUsar">Usar agora</button>
+  <button type="button" class="sec" id="cartaOk">Continuar</button>
+</div></div></div>
 <div class="tela" id="modos" hidden><div class="cartao">
   <h2>Modos</h2>
   <div class="difs" role="group" aria-label="Dificuldade">
@@ -428,16 +447,17 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 "use strict";
 /* Lógica pura (sem DOM) */
 const Eco = (() => {
-  /* roleta: chances em %, garantia de item e sem repetidos */
-  const CHANCES = [["m40", 45], ["m80", 30], ["m150", 15], ["comum", 7], ["raro", 3]], GARANTIA = 10;
-  function sortear(rng, seco, comuns, raros) {
-    const escolha = l => l[Math.min(l.length - 1, Math.floor(rng()*l.length))];
-    let faixa;
-    if (seco >= GARANTIA - 1 && (comuns.length || raros.length)) faixa = !raros.length || (comuns.length && rng() < .7) ? "comum" : "raro";
-    else { let v = rng()*100; faixa = (CHANCES.find(([, p]) => (v -= p) < 0) || CHANCES[0])[0]; }
-    const lista = faixa === "comum" ? comuns : faixa === "raro" ? raros : null;
-    if (lista && lista.length) return { faixa, item: escolha(lista), moedas: 0, seco: 0 };
-    return { faixa, item: null, moedas: lista ? 150 : +faixa.slice(1), seco: Math.min(seco + 1, GARANTIA - 1) };
+  /* roleta: 12 fatias do mesmo tamanho e com a mesma chance; item garantido a cada GARANTIA giros */
+  const SETORES = [["moedas", 60], ["comum"], ["moedas", 100], ["raro"], ["moedas", 150], ["giro"],
+    ["moedas", 60], ["comum"], ["moedas", 100], ["epico"], ["moedas", 150], ["moedas", 400]], GARANTIA = 6, CONSOLO = 100;
+  const EH_ITEM = k => k === "comum" || k === "raro" || k === "epico";
+  function sortear(rng, seco, pools) {
+    const um = l => l[Math.min(l.length - 1, Math.floor(rng()*l.length))];
+    const comItem = SETORES.map((x, i) => i).filter(i => (pools[SETORES[i][0]] || []).length);
+    const setor = seco >= GARANTIA - 1 && comItem.length ? um(comItem) : Math.floor(rng()*SETORES.length)%SETORES.length;
+    const [tipo, valor] = SETORES[setor], lista = EH_ITEM(tipo) ? pools[tipo] || [] : null;
+    if (lista && lista.length) return { setor, tipo, item: um(lista), moedas: 0, seco: 0 };
+    return { setor, tipo, item: null, moedas: tipo === "giro" ? 0 : lista ? CONSOLO : valor, seco: Math.min(seco + 1, GARANTIA - 1) };
   }
 
   const C = { L: 800, A: 1250, RJ: 19, RE: 18, MORTE: 30, PERTO: 52, LONGE: 60, T_COMBO: 4, RC: 14, VEL: 270, ATRASO: 3, MAX_ECOS: 6, POR_ECO: 5,
@@ -770,7 +790,7 @@ const Eco = (() => {
     let r = Math.min(Math.max(dt, 0), C.DT_MAX);
     while (r > 1e-9 && !s.fim && !s.pendente) { const h = Math.min(C.PASSO, r); passo(s, dx, dy, h); r -= h; }
   }
-  return { ALCANCE, MUTACOES, mutar, sortear, CHANCES, GARANTIA, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
+  return { ALCANCE, MUTACOES, mutar, sortear, SETORES, GARANTIA, CONSOLO, C, DIF, MAPAS, MUNDOS, FASES, estrelas, bracos, contraRet, novo, avancar, posEm, novoCristal, vidaCristal, desafio };
 })();
 if (typeof module !== "undefined") module.exports = Eco;
 </script>
@@ -818,12 +838,84 @@ if (typeof module !== "undefined") module.exports = Eco;
   /* aparências: nenhuma usa o roxo nem o número dos ecos; todas têm aro branco */
   const SKINS = { ciano: ["Ciano", 0, "#4ef0ff"], alvo: ["Alvo", 0, "#4e9bff"], folha: ["Folha", 100, "#7dea5a"],
     sol: ["Sol", 250, "#ffb020"], prisma: ["Prisma", 500, "#ffe27a"],
-    orbita: ["Órbita", null, "#54f5c0"], flor: ["Flor", null, "#ff8fb1"], gema: ["Gema", null, "#38d6a0"], nebulosa: ["Nebulosa", null, "#3fa9ff"], coroa: ["Coroa", null, "#ffd166"] };
+    orbita: ["Órbita", null, "#54f5c0"], flor: ["Flor", null, "#ff8fb1"], gema: ["Gema", null, "#38d6a0"], nebulosa: ["Nebulosa", null, "#3fa9ff"], coroa: ["Coroa", null, "#ffd166"],
+    fantasma: ["Fantasminha", null, "#bff4ff"], planeta: ["Planeta", null, "#ff8c61"], olhudo: ["Olhudo", null, "#ff6f91"], gelatina: ["Gelatina", null, "#8dff6a"], glitch: ["Glitch", null, "#ff2d78"], plasma: ["Plasma", null, "#9ff4ff"],
+    s_lume: ["Lume", null, "#ffc531"], s_floco: ["Floco", null, "#bfeaff"], s_relogio: ["Relógio", null, "#ffd166"], s_buraco: ["Buraco Negro", null, "#c58bff"], s_dupla: ["Pingo e Eco", null, "#c579ff"] };
+  const NOVAS = ["fantasma", "planeta", "olhudo", "gelatina", "glitch", "plasma", "s_lume", "s_floco", "s_relogio", "s_buraco", "s_dupla"], andar = new WeakMap();
   function desenhaSkin(c, id, x, y, r, t) {
     const cor = SKINS[id][2];
     const disco = (raio, f) => { c.beginPath(); c.arc(0, 0, raio, 0, Math.PI*2); c.fillStyle = f; c.fill(); };
     const poli = (pts, f) => { c.beginPath(); pts.forEach(([a, d], i) => c[i ? "lineTo" : "moveTo"](Math.cos(a)*d, Math.sin(a)*d)); c.closePath(); c.fillStyle = f; c.fill(); };
     c.save(); c.translate(x, y);
+    if (NOVAS.includes(id)) {
+    /* ---- skins animadas ---- */
+    const anda = (() => { let m = andar.get(c); if (!m) andar.set(c, m = {}); const p = m[id] || (m[id] = { x, y, dx: 0, dy: 0 });
+      const vx = x - p.x, vy = y - p.y; p.x = x; p.y = y; if (Math.hypot(vx, vy) < 60) { p.dx += (vx - p.dx)*.25; p.dy += (vy - p.dy)*.25; } return p; })();
+    const pressa = Math.min(1, Math.hypot(anda.dx, anda.dy)/5), rumo = Math.atan2(anda.dy, anda.dx);
+    const elipse = (ex, ey, rx, ry, f, g2 = 0) => { c.beginPath(); c.ellipse(ex, ey, rx, ry, g2, 0, Math.PI*2); c.fillStyle = f; c.fill(); };
+    const risco = (pts, cor2, w) => { c.beginPath(); pts.forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](a, b)); c.strokeStyle = cor2; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(); };
+    const aro = (cor2 = "#fff") => { c.beginPath(); c.arc(0, 0, r + 4 + Math.sin(t*4), 0, Math.PI*2); c.strokeStyle = cor2; c.lineWidth = 3; c.stroke(); };
+    if (id === "fantasma") {
+      c.beginPath(); c.arc(0, -r*.15, r, Math.PI, 0);
+      for (let i = 0; i <= 8; i++) c.lineTo(r - i*r/4, r*(.85 + (i % 2 ? .3 : 0) + Math.sin(t*6 + i*2)*.1));
+      c.closePath(); c.fillStyle = "#f2fbff"; c.fill(); c.strokeStyle = "#7fe8ff"; c.lineWidth = 3; c.stroke();
+      for (const k of [-.36, .36]) elipse(k*r + anda.dx*.5, -r*.2 + anda.dy*.5, r*.17, r*.26, "#1a1440");
+      elipse(anda.dx*.5, r*.28, r*.15, r*(.1 + pressa*.16), "#1a1440");
+    } else if (id === "planeta") {
+      const anel = (de, ate) => { c.beginPath(); c.ellipse(0, 0, r*1.55, r*.45, -.35, de, ate); c.strokeStyle = "#ffe2a8"; c.lineWidth = r*.2; c.stroke(); };
+      const a = t*1.8, lx = Math.cos(a)*r*1.7, ly = Math.sin(a)*r*.75;
+      if (ly < 0) elipse(lx, ly, r*.22, r*.22, "#dfe6ff");
+      anel(Math.PI, Math.PI*2); disco(r, "#ff8c61"); c.save(); c.beginPath(); c.arc(0, 0, r, 0, Math.PI*2); c.clip();
+      for (let i = 0; i < 4; i++) elipse(((t*9 + i*17) % (r*3)) - r*1.5, -r*.7 + i*r*.45, r*.7, r*.13, i % 2 ? "#ffd08a" : "#c9547a");
+      c.restore(); anel(0, Math.PI); if (ly >= 0) elipse(lx, ly, r*.22, r*.22, "#dfe6ff"); aro();
+    } else if (id === "olhudo") {
+      const pisca = (t*.7) % 3 < .12 ? .12 : 1;
+      disco(r, "#ff6f91"); elipse(0, 0, r*.72, r*.72*pisca, "#fff");
+      if (pisca === 1) { const px = Math.cos(rumo)*r*.3*pressa, py = Math.sin(rumo)*r*.3*pressa; elipse(px, py, r*.38, r*.38, "#2b1a55"); elipse(px - r*.12, py - r*.13, r*.12, r*.12, "#fff"); }
+      for (const k of [-1, 0, 1]) risco([[k*r*.4, -r*.88], [k*r*.65, -r*(1.35 + Math.sin(t*5 + k)*.08)]], "#ff6f91", r*.14);
+      aro();
+    } else if (id === "gelatina") {
+      c.rotate(rumo); const e = 1 + pressa*.35 + Math.sin(t*9)*.05*(1 - pressa);
+      elipse(0, 0, r*e, r/e, "#8dff6a"); elipse(0, 0, r*e*.68, r/e*.68, "#c6ffb0"); elipse(-r*.3*e, -r*.35/e, r*.24, r*.13, "#fff", -.6);
+      for (let i = 0; i < 3; i++) elipse(Math.cos(t*2 + i*2.1)*r*.35, Math.sin(t*2.6 + i*2.1)*r*.3, r*.1, r*.1, "#54c93a");
+      c.beginPath(); c.ellipse(0, 0, r*e + 3, r/e + 3, 0, 0, Math.PI*2); c.strokeStyle = "#fff"; c.lineWidth = 3; c.stroke();
+    } else if (id === "glitch") {
+      const q = Math.floor(t*11), pulo = az(q) > .72 ? (az(q + 5) - .5)*r*.8 : r*.14;
+      c.globalCompositeOperation = "lighter"; elipse(-pulo, 0, r, r, "rgba(255,0,80,.75)"); elipse(pulo, 0, r, r, "rgba(0,255,210,.75)"); elipse(0, pulo*.4, r, r, "rgba(60,60,255,.75)");
+      c.globalCompositeOperation = "source-over";
+      for (let i = 0; i < 3; i++) { c.fillStyle = i % 2 ? "#0a0620" : "#fff"; c.fillRect(-r*1.3 + az(q + i)*r, -r*.8 + az(q + i*7)*r*1.6, r*(.5 + az(q + i*3)), r*.13); }
+    } else if (id === "plasma") {
+      halo(c, 0, 0, r*1.7, "rgba(120,220,255,.75)"); disco(r, "#1b1262");
+      const q = Math.floor(t*14);
+      for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + t*1.4, pts = [[0, 0]];
+        for (let j = 1; j <= 4; j++) pts.push([Math.cos(a + (az(q + i*9 + j) - .5)*.9)*r*j/4, Math.sin(a + (az(q + i*9 + j) - .5)*.9)*r*j/4]);
+        risco(pts, i % 2 ? "#ff8df2" : "#9ff4ff", r*.11); }
+      disco(r*.28, "#fff"); aro("#9ff4ff");
+    } else if (id === "s_lume") {
+      halo(c, 0, 0, r*(2 + Math.sin(t*3)*.2), "rgba(255,205,70,.6)");
+      for (const k of [-1, 1]) elipse(k*r*.95, -r*.55, r*.62, r*.3, "rgba(220,245,255,.8)", k*(-.55 + Math.sin(t*28)*.35));
+      disco(r*.92, "#ffc531"); for (const k of [-.3, .3]) elipse(k*r + anda.dx*.4, anda.dy*.4, r*.11, r*.19, "#140f36"); aro("#fff2bd");
+    } else if (id === "s_floco") {
+      disco(r, "#bfeaff"); c.rotate(t*.9);
+      for (let i = 0; i < 6; i++) { c.rotate(Math.PI/3); risco([[0, 0], [r*1.4, 0]], "#fff", r*.17); risco([[r*.72, -r*.3], [r*.98, 0], [r*.72, r*.3]], "#fff", r*.12); }
+      disco(r*.32, "#3fa9ff");
+    } else if (id === "s_relogio") {
+      disco(r, "#ffd166"); disco(r*.8, "#fff8e4");
+      for (let i = 0; i < 12; i++) { const a = i*Math.PI/6; risco([[Math.cos(a)*r*.62, Math.sin(a)*r*.62], [Math.cos(a)*r*.75, Math.sin(a)*r*.75]], "#6a4a10", r*.07); }
+      for (const [v, l, w] of [[t*3.2, .62, .1], [t*.5, .42, .15]]) risco([[0, 0], [Math.cos(v)*r*l, Math.sin(v)*r*l]], "#3a2400", r*w);
+      disco(r*.12, "#ff5a4d"); aro("#ffd166");
+    } else if (id === "s_buraco") {
+      const disco2 = (de, ate) => { for (const [k, q2, w] of [[1.65, "rgba(255,140,60,.55)", .22], [1.38, "#ffd9a0", .18]]) { c.beginPath(); c.ellipse(0, 0, r*k, r*k*.34, .3, de, ate); c.strokeStyle = q2; c.lineWidth = r*w; c.stroke(); } };
+      halo(c, 0, 0, r*1.9, "rgba(190,90,255,.6)"); disco2(Math.PI, Math.PI*2); disco(r*.92, "#000"); c.beginPath(); c.arc(0, 0, r*.98, 0, Math.PI*2); c.strokeStyle = "#ffb86a"; c.lineWidth = 2.5; c.stroke(); disco2(0, Math.PI);
+      for (let i = 0; i < 5; i++) { const k = 1 - ((t*.7 + i/5) % 1), a = t*3 + i*2.4; elipse(Math.cos(a)*r*(1 + k), Math.sin(a)*r*(1 + k)*.5, r*.09, r*.09, "#fff"); }
+    } else {   // s_dupla: Pingo e o Primeiro Eco, juntos
+      const a = pressa > .15 ? rumo + Math.PI + Math.sin(t*5)*.25 : t*1.6, d = r*1.55, ex = Math.cos(a)*d, ey = Math.sin(a)*d;
+      risco([[0, 0], [ex, ey]], "rgba(197,121,255,.55)", r*.16);
+      disco(r, "#fff"); for (const k of [-.3, .3]) elipse(k*r + anda.dx*.5, -r*.1 + anda.dy*.5, r*.11, r*.18, "#140f36"); aro("#4ef0ff");
+      elipse(ex, ey, r*.5, r*.5, "#c579ff"); for (const k of [-.17, .17]) elipse(ex + k*r, ey, r*.06, r*.1, "#fff");
+    }
+      c.restore(); return;
+    }
     if (id === "sol") for (let i = 0; i < 8; i++) { const a = i*Math.PI/4 + t; poli([[a - .25, r], [a, r*1.55], [a + .25, r]], cor); }
     disco(r, id === "ciano" ? "#eaffff" : cor);
     if (id === "alvo") { disco(r*.68, "#fff"); disco(r*.36, cor); }
@@ -1031,11 +1123,15 @@ if (typeof module !== "undefined") module.exports = Eco;
   const FEITOS = {
     coroa: ["Ganhe as 48 estrelas da História", () => estr.reduce((a, b) => a + b, 0) >= 48],
     cometa: ["Faça 300 pontos no Difícil", () => CHAVES_REC.some(k => k.startsWith("eco.recorde2.dificil") && recDe(k) >= 300)] };
+  for (const [id, mu] of Object.entries({ s_lume: 0, s_floco: 1, s_relogio: 5, s_buraco: 7, s_dupla: 9 }))
+    FEITOS[id] = ["Vença o mundo " + (mu + 1) + " da História", () => estr[mu*4 + 3] > 0];
   const ITENS = {};
   const item = (id, tipo, nome, rar) => ITENS[id] = { id, tipo, nome, rar };
   const RAR = { orbita: "comum", flor: "comum", gema: "raro", nebulosa: "epico", coroa: "feito",
     linha: "livre", bolhas: "comum", tracos: "comum", faisca: "comum", fita: "raro", pixels: "raro", arco: "epico", cometa: "feito",
-    original: "livre" };
+    original: "livre", fantasma: "comum", planeta: "comum", olhudo: "raro", gelatina: "raro", glitch: "epico", plasma: "epico",
+    s_lume: "feito", s_floco: "feito", s_relogio: "feito", s_buraco: "feito", s_dupla: "feito" };
+  const DA_HISTORIA = { s_lume: 0, s_floco: 1, s_relogio: 5, s_buraco: 7, s_dupla: 9 };
   for (const id in SKINS) item(id, "skin", SKINS[id][0], RAR[id] || "rec");
   for (const id in RASTROS) item(id, "rastro", RASTROS[id], RAR[id]);
   item("original", "tema", "Normal", "livre");
@@ -1111,7 +1207,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       b.setAttribute("aria-pressed", it.id === visto); b.setAttribute("aria-label", it.nome + (livre ? "" : ": " + comoObter(it)));
       b.append(c, r);
       if (!livre) { const m = document.createElement("span"); m.style.display = "block"; m.style.color = "#ffd166";
-        m.textContent = it.rar === "rec" ? SKINS[it.id][1] + " pts" : it.rar === "feito" ? "façanha" : PRECOS[it.rar] + " ●"; b.append(m); }
+        m.textContent = it.rar === "rec" ? SKINS[it.id][1] + " pts" : it.rar === "feito" ? (it.id in DA_HISTORIA ? "história" : "façanha") : PRECOS[it.rar] + " ●"; b.append(m); }
       b.onclick = () => { visto = it.id; pintarColecao(); };
       $("itens").append(b);
     }
@@ -1178,53 +1274,117 @@ if (typeof module !== "undefined") module.exports = Eco;
     $("roletaTxt").textContent = giros() ? String(giros()) : "";
   }
 
-  const FATIAS = { m40: ["40", "#2c3575", "40 moedas"], m80: ["80", "#3d4aa0", "80 moedas"], m150: ["150", "#1d7f8c", "150 moedas"], comum: ["Item", "#2e8b57", "Item comum"], raro: ["Raro", "#b07a12", "Item raro"] };
-  let angulo = 0, girando = null;
+  let angulo = 0, girando = null, ganhou = null, confete = [], batida = 0, ultimoPino = 0;
+  const N = Eco.SETORES.length, FATIA = Math.PI*2/N;
+  const COR_FATIA = { comum: "#2fbf71", raro: "#ff9f1c", epico: "#b04dff", giro: "#3fd8f4" };
+  function estrela(c, x, y, r, cor) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, k = i % 2 ? r*.46 : r; c.lineTo(x + Math.cos(a)*k, y + Math.sin(a)*k); } c.closePath(); c.fillStyle = cor; c.fill(); }
+  function moeda(c, x, y, r) { disco(c, x, y, r, "#a86b00"); disco(c, x, y, r*.82, "#ffc531"); disco(c, x - r*.18, y - r*.2, r*.3, "#ffe48a"); }
   function desenharRoda() {
-    const c = $("roda").getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 220, 220);
-    let ini = 0;
-    for (const [k, p] of Eco.CHANCES) {
-      const a = angulo - Math.PI/2 + ini/100*Math.PI*2, b = a + p/100*Math.PI*2; ini += p;
-      c.beginPath(); c.moveTo(110, 110); c.arc(110, 110, 102, a, b); c.closePath(); c.fillStyle = FATIAS[k][1]; c.fill(); c.strokeStyle = "#cfe"; c.lineWidth = 1; c.stroke();
-      c.save(); c.translate(110, 110); c.rotate((a + b)/2); c.fillStyle = "#fff"; c.font = (p < 5 ? 9 : 14) + "px Lilita, system-ui, sans-serif"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(FATIAS[k][0], 95, 0); c.restore();
-    }
-    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(101, 1); c.lineTo(119, 1); c.lineTo(110, 22); c.fill();
+    const c = $("roda").getContext("2d"), agora = performance.now()/1000; c.setTransform(3, 0, 0, 3, 0, 0); c.clearRect(0, 0, 220, 220);
+    c.save(); c.translate(110, 110);
+    disco(c, 0, 0, 108, "#1a1238");
+    c.save(); c.rotate(angulo);
+    Eco.SETORES.forEach(([tipo, valor], i) => {
+      const a = -Math.PI/2 + i*FATIA, item = tipo !== "moedas" && tipo !== "giro";
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 95, a, a + FATIA); c.closePath();
+      c.fillStyle = COR_FATIA[tipo] || (valor >= 400 ? "#ff4d7d" : i % 4 < 2 ? "#3a2f86" : "#4a3da8"); c.fill();
+      if (ganhou === i && !girando) { c.fillStyle = "rgba(255,255,255," + (.25 + .25*Math.sin(agora*9)) + ")"; c.fill(); }
+      c.strokeStyle = "#1a1238"; c.lineWidth = 1.5; c.stroke();
+      c.save(); c.rotate(a + FATIA/2 + Math.PI/2); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.font = "13px Lilita, system-ui, sans-serif";
+      if (tipo === "moedas") { c.fillText(String(valor), 0, -80); moeda(c, 0, -61, 7); }
+      else if (tipo === "giro") { c.fillStyle = "#0d2340"; c.fillText("+1", 0, -80); c.strokeStyle = "#0d2340"; c.lineWidth = 3; c.beginPath(); c.arc(0, -61, 7, .3, Math.PI*1.75); c.stroke(); estrela(c, 6, -66, 4, "#0d2340"); }
+      else if (item) { const n = tipo === "comum" ? 1 : tipo === "raro" ? 2 : 3; for (let k = 0; k < n; k++) estrela(c, (k - (n - 1)/2)*8, -84, 4.2, "#fff");
+        c.fillStyle = "#fff"; c.fillRect(-9, -68, 18, 13); c.fillRect(-11, -73, 22, 5);   // presente com laço
+        c.fillStyle = "#ffd23f"; c.fillRect(-2, -73, 4, 18);
+        for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k*4.5, -76, 4.5, 2.8, k*.5, 0, Math.PI*2); c.fill(); } }
+      c.restore();
+    });
+    for (let i = 0; i < N; i++) { const a = -Math.PI/2 + i*FATIA; disco(c, Math.cos(a)*91, Math.sin(a)*91, 2.6, "#fff2c0"); }
+    c.restore();
+    c.lineWidth = 11; c.strokeStyle = "#ffc531"; c.beginPath(); c.arc(0, 0, 101, 0, Math.PI*2); c.stroke();
+    for (let i = 0; i < 24; i++) { const a = i*Math.PI/12, acesa = calmo.matches || (girando ? (i + Math.floor(agora*16)) % 3 === 0 : (i + Math.floor(agora*2)) % 2 === 0);
+      if (acesa) disco(c, Math.cos(a)*101, Math.sin(a)*101, 5.5, "rgba(255,255,255,.35)"); disco(c, Math.cos(a)*101, Math.sin(a)*101, 2.8, acesa ? "#fff" : "#a4660a"); }
+    disco(c, 0, 0, 24, "#1a1238"); disco(c, 0, 0, 20, "#ffc531"); estrela(c, 0, 0, 13, "#fff");
+    c.save(); c.translate(0, -104); c.rotate(-batida*.5);   // ponteiro que bate nos pinos
+    c.beginPath(); c.moveTo(-11, -5); c.lineTo(11, -5); c.lineTo(0, 24); c.closePath(); c.fillStyle = "#ff4d7d"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.stroke(); disco(c, 0, -2, 4, "#fff"); c.restore();
+    c.restore();
+    confete.forEach(p => { c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.cor; c.fillRect(-3, -1.5, 6, 3); c.restore(); });
   }
   const pool = r => Object.values(ITENS).filter(i => i.rar === r && !possui(i.id)).map(i => i.id);
+  const piscinas = () => ({ comum: pool("comum"), raro: pool("raro"), epico: pool("epico") });
   function pintarRoleta() {
     pintarSaldo();
     $("girar").textContent = "Giro grátis (" + giros() + ")"; $("girar").disabled = !!girando || !giros(); $("comprarGiro").disabled = !!girando || dados.moedas < PRECO_GIRO;
-    const resta = Eco.GARANTIA - dados.seco, tem = pool("comum").length + pool("raro").length;
-    $("garantia").textContent = !tem ? "Todos os itens da roleta já são seus: a fatia de item paga 150." : resta <= 1 ? "Item garantido no próximo giro!" : "Item garantido em até " + resta + " giros.";
+    const p = piscinas(), tem = p.comum.length + p.raro.length + p.epico.length, resta = Eco.GARANTIA - dados.seco;
+    $("garantia").textContent = !tem ? "Você já tem todos os itens da roleta." : resta <= 1 ? "Item garantido no próximo giro!" : "Item garantido em " + resta + " giros";
+    $("barraGarantia").textContent = "";
+    for (let i = 0; i < Eco.GARANTIA; i++) { const x = document.createElement("i"); if (tem && i < dados.seco) x.className = "cheio"; $("barraGarantia").append(x); }
     $("chances").textContent = "";
-    for (const [k, p] of Eco.CHANCES) { const li = document.createElement("li"); li.textContent = FATIAS[k][2] + ": " + p + "%" + ((k === "comum" || k === "raro") && !pool(k).length ? " (esgotado: 150)" : ""); $("chances").append(li); }
+    for (const [nome, n] of [["60 moedas", 2], ["100 moedas", 2], ["150 moedas", 2], ["400 moedas", 1], ["Giro extra", 1], ["Item comum", 2], ["Item raro", 1], ["Item épico", 1]]) {
+      const li = document.createElement("li"); li.textContent = nome + ": " + (n*100/N).toFixed(1).replace(".", ",") + "%"; $("chances").append(li); }
     desenharRoda();
   }
   const PRECO_GIRO = 150;
   function girar(pago) {
     virarDia();
     if (girando || (pago ? dados.moedas < PRECO_GIRO : !giros())) return pintarRoleta();
-    const r = Eco.sortear(Math.random, dados.seco, pool("comum"), pool("raro"));
+    const r = Eco.sortear(Math.random, dados.seco, piscinas());
     if (pago) { dados.moedas -= PRECO_GIRO; dados.gr += PRECO_GIRO; } else dados.usados = Math.max(dados.usados + 1, dados.giros - 4);
     dados.seco = r.seco;
-    if (r.item) dados.itens.push(r.item); else dados.moedas += r.moedas;
+    if (r.item) dados.itens.push(r.item);
+    else if (r.tipo === "giro") { if (dados.giros - dados.usados < 5) darGiro(); else { r.moedas = Eco.CONSOLO; } }
+    dados.moedas += r.moedas;
     gravar();   // o prêmio já está salvo antes da animação
-    let ini = 0; for (const [k, p] of Eco.CHANCES) { if (k === r.faixa) { ini += p*(.2 + Math.random()*.6); break; } ini += p; }   // para longe das bordas
-    const volta = Math.PI*2, fim = -ini/100*volta, texto = r.item ? "Novo item: " + ITENS[r.item].nome + "!" : "+" + r.moedas + " moedas";
-    const mostrarPremio = () => { girando = null; $("premio").textContent = texto; pintarRoleta(); tom(660, 990, .25, "triangle"); };
+    const volta = Math.PI*2, fim = -(r.setor + .15 + Math.random()*.7)*FATIA;
+    ganhou = r.setor;
+    const mostrarPremio = () => { girando = null; revelar(r); pintarRoleta(); };
     if (calmo.matches) { angulo = fim; return mostrarPremio(); }
-    const de = angulo % volta, ate = fim + volta*Math.ceil((de - fim)/volta + 4);
-    girando = { t0: performance.now(), de, ate, mostrarPremio };
+    const de = ((angulo % volta) + volta) % volta, ate = fim + volta*Math.ceil((de - fim)/volta + 5);
+    girando = { t0: performance.now(), de, ate, mostrarPremio }; ultimoPino = Math.floor(de/FATIA);
     $("premio").textContent = "Girando…"; $("girar").disabled = $("comprarGiro").disabled = true; pintarSaldo();
   }
+  let arteItem = null;
+  function revelar(r) {
+    const it = r.item && ITENS[r.item], cor = it ? COR_FATIA[it.rar] : r.tipo === "giro" && !r.moedas ? COR_FATIA.giro : "#ffc531";
+    const texto = it ? it.nome : r.tipo === "giro" && !r.moedas ? "+1 giro" : "+" + r.moedas + " moedas";
+    $("premio").textContent = texto; $("cartaNome").textContent = texto;
+    $("cartaTipo").textContent = it ? (it.tipo === "skin" ? "Skin " : "Rastro ") + RARIDADE[it.rar].toLowerCase() + "!" : r.moedas >= 400 ? "Prêmio máximo!" : "Você ganhou";
+    $("carta").style.setProperty("--cor", cor); $("cartaUsar").hidden = !it; arteItem = { r, it }; pintarArte(); $("revela").hidden = false;
+    const forte = it ? 70 : r.moedas >= 400 ? 90 : 25;
+    confete = calmo.matches ? [] : Array.from({ length: forte }, () => ({ x: 110, y: 110, vx: (Math.random() - .5)*5, vy: -1 - Math.random()*4, a: Math.random()*6, cor: [cor, "#fff", "#ffc531", "#ff4d7d", "#3fd8f4"][Math.floor(Math.random()*5)] }));
+    (it ? [523, 659, 784, 1047, 1319] : r.moedas >= 400 ? [659, 784, 988, 1319] : [660, 880]).forEach((q, i) => setTimeout(() => tom(q, q, .22, "triangle"), i*90));
+  }
+  function pintarArte() {
+    if (!arteItem) return;
+    const c = $("cartaArte").getContext("2d"), t = relogio, { r, it } = arteItem, cor = $("carta").style.getPropertyValue("--cor");
+    c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 180, 180); c.save(); c.translate(90, 90);
+    c.save(); c.rotate(calmo.matches ? 0 : t*.5); c.globalAlpha = .28; c.fillStyle = cor;
+    for (let i = 0; i < 12; i++) { c.rotate(Math.PI/6); c.beginPath(); c.moveTo(0, 0); c.lineTo(90, -11); c.lineTo(90, 11); c.fill(); }
+    c.restore();
+    if (it && it.tipo === "skin") desenhaSkin(c, it.id, Math.sin(t*1.7)*10, Math.sin(t*3.4)*4, 30, t*1.5);
+    else if (it) desenhaRastro(c, it.id, curva(0, 0, 60, t*1.6, 28), "#4ef0ff", 16, t);
+    else if (r.moedas) { for (const [x, y, k] of [[-26, 14, 24], [26, 14, 24], [0, -14, 32]]) moeda(c, x, y + Math.sin(t*3 + x)*3, k); }
+    else estrela(c, 0, 0, 52, "#3fd8f4");
+    c.restore();
+  }
+  const fecharCarta = () => { $("revela").hidden = true; arteItem = null; };
+  $("cartaOk").onclick = fecharCarta;
+  $("cartaUsar").onclick = () => { if (arteItem && arteItem.it) equipar(arteItem.it.id); fecharCarta(); pintarRoleta(); };
   $("girar").onclick = () => girar(false); $("comprarGiro").onclick = () => girar(true);
   function animarTelas() {
     if (modo === "colecao" && !calmo.matches) pintarPrevia();
     if (girando) {
-      const k = Math.min(1, (performance.now() - girando.t0)/2600);
-      angulo = girando.de + (girando.ate - girando.de)*(1 - (1 - k)**3); desenharRoda();
+      const k = Math.min(1, (performance.now() - girando.t0)/4200);
+      angulo = girando.de + (girando.ate - girando.de)*(1 - (1 - k)**4);
+      const pino = Math.floor(angulo/FATIA);
+      if (pino !== ultimoPino) { ultimoPino = pino; batida = 1; tom(1500, 900, .03, "square"); }
       if (k === 1) girando.mostrarPremio();
     }
+    if (modo === "roleta") {
+      batida *= .8;
+      confete = confete.filter(p => p.y < 240); for (const p of confete) { p.x += p.vx; p.y += p.vy; p.vy += .12; p.a += .2; }
+      desenharRoda(); if (arteItem && !calmo.matches) pintarArte();
+    } else if (arteItem) fecharCarta();
     if ((modo === "inicio" || modo === "roleta") && !girando && virarDia()) modo === "inicio" ? pintarInicio() : pintarRoleta();
   }
 
@@ -1805,6 +1965,8 @@ if (typeof module !== "undefined") module.exports = Eco;
       $("causa").textContent = ultima ? "História concluída!" : f.n === 3 ? "Mundo concluído!" : "Fase concluída!";
       $("pontos").textContent = marcas(n); $("pontos").classList.add("medalhas");
       $("unid").textContent = n === 3 ? "Perfeito!" : (n + 1) + " estrelas: até " + Math.floor(f.meta*(n === 2 ? 3 : 4.5)) + " s";
+      const premiada = Object.keys(DA_HISTORIA).find(id => DA_HISTORIA[id] === f.mundo);
+      if (f.n === 3 && premiada) $("resumo").textContent += " · Skin nova na Coleção: " + SKINS[premiada][0] + "!";
       $("proxima").hidden = false; $("proxima").textContent = f.n === 3 ? "Continuar história" : "Próxima";
       faiscas(s.x, s.y, "#54f5c0", 120, 420); onda(s.x, s.y, "#ffd166", 260, .7);
       [523, 659, 784, 1047].forEach((q, i) => setTimeout(() => tom(q, q, .25, "triangle"), i*110));
