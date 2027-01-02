@@ -207,6 +207,8 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
 #comecarDuelo,#amigos .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
 #semConta,#comConta{display:contents}
 #semConta[hidden],#comConta[hidden]{display:none}
+#conta .ouro{background:var(--sol);color:var(--tinta);font-size:22px}
+#conta [hidden]{display:none!important}
 #cena .cartao{max-width:420px;padding-top:40px}
 #pular{font-size:15px}
 #retrato{width:96px;height:96px;border-radius:50%;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:center;border:5px solid var(--tinta);box-shadow:0 0 0 5px #3fd8f4;background:#fff}
@@ -265,9 +267,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <h2>Com amigos</h2>
   <p id="msgAmigo" role="status"></p>
   <div id="semConta" hidden>
-    <input class="campo" id="meuNome" maxlength="12" placeholder="Escolha um apelido" aria-label="Apelido" autocomplete="off">
-    <p class="dica">Não use seu nome completo</p>
-    <button type="button" class="ouro" id="entrar">Entrar</button>
+    <button type="button" class="ouro" id="entrar">Criar conta ou entrar</button>
   </div>
   <div id="comConta" hidden>
     <ul class="tabela" id="chamados"></ul>
@@ -351,6 +351,7 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
       <h3>Controle</h3>
       <div class="difs" data-pref="controle" role="group" aria-label="Controle"><button type="button" data-v="parado">Onde tocar</button><button type="button" data-v="canto">Fixo embaixo</button><button type="button" data-v="segue">Segue o dedo</button></div>
       <div class="difs" data-pref="sens" role="group" aria-label="Sensibilidade"><button type="button" data-v="alta">Sensível</button><button type="button" data-v="media">Média</button><button type="button" data-v="baixa">Suave</button></div>
+      <button type="button" class="sec" id="abrirConta">Minha conta</button>
       <h3>Fundo</h3>
       <div class="difs" data-pref="fundo" role="group" aria-label="Fundo"><button type="button" data-v="muda">Muda a cada fase</button><button type="button" data-v="fixo">Sempre igual</button></div>
       <h3>Som</h3>
@@ -380,6 +381,18 @@ body[data-tela=jogo] #audio #pausaBtn{display:grid;background:var(--coral)!impor
   <p id="fala" aria-live="polite"></p>
   <button type="button" id="seguir">Continuar</button>
   <button type="button" class="sec" id="pular">Pular</button>
+</div></div>
+<div class="tela" id="conta" hidden><div class="cartao">
+  <h2 id="tituloConta">Sua conta</h2>
+  <p id="msgConta" role="status"></p>
+  <input class="campo" id="meuNome" maxlength="12" placeholder="Seu apelido" aria-label="Apelido" autocomplete="off">
+  <input class="campo" id="minhaSenha" type="password" maxlength="60" placeholder="Senha (6 ou mais)" aria-label="Senha" autocomplete="off">
+  <p class="dica" id="dicaConta">Não use seu nome completo. Anote a senha: não dá para recuperar.</p>
+  <button type="button" class="ouro" id="criarConta">Criar conta</button>
+  <button type="button" class="sec" id="fazerLogin">Já tenho conta</button>
+  <button type="button" class="ouro" id="criarSenha">Salvar senha</button>
+  <button type="button" class="sec" id="sairConta">Sair da conta</button>
+  <button type="button" class="sec" id="pularConta">Jogar sem conta</button>
 </div></div>
 <div class="tela" id="fases" hidden><div class="cartao">
   <h2 id="nomeMundo"></h2><div class="grade" id="listaFases"></div>
@@ -1271,7 +1284,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   const ONLINE = { url: "https://uagwpidqyxoppqzinexv.supabase.co", chave: "sb_publishable_UVibeUqDyZT-BByTn94URw_C1F579ur" };   // endereço do projeto e chave pública (sb_publishable_...)
   const AM = "eco.online", ERROS = { apelido_usado: "Esse apelido já existe.", apelido_ruim: "Use de 3 a 12 letras ou números.",
     nao_achei: "Não achei esse apelido.", voce_mesmo: "Esse é você.", ja_tem: "Ele ainda não jogou o seu último desafio.",
-    nao_amigo: "Vocês ainda não são amigos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
+    nao_amigo: "Vocês ainda não são amigos.", senha_curta: "A senha precisa de 6 ou mais caracteres.", login_errado: "Apelido ou senha errados.", travado: "Muitas tentativas. Espere 15 minutos.", limite: "Limite de amigos atingido.", sem_conta: "Conta não encontrada." };
   let conta = { token: "", nome: "", fila: [] }, painel = null, rank = "inf";
   try { const v = JSON.parse(localStorage.getItem(AM)); if (v && typeof v === "object") conta = { token: String(v.token || ""), nome: String(v.nome || ""), fila: Array.isArray(v.fila) ? v.fila : [] }; } catch (_) {}
   const salvarConta = () => { try { localStorage.setItem(AM, JSON.stringify(conta)); } catch (_) {} };
@@ -1285,7 +1298,7 @@ if (typeof module !== "undefined") module.exports = Eco;
       return o;
     } finally { clearTimeout(relogio); }
   }
-  const explicar = e => ERROS[e.message] || "Sem conexão com o servidor.";
+  const explicar = e => ERROS[e.message] || (/Could not find the function/.test(e.message) ? "O servidor precisa do SQL novo." : "Sem conexão com o servidor.");
   const aviso = t => { $("msgAmigo").textContent = t; };
   const fmt = r => r.c >= 15 ? (r.t/10).toFixed(1).replace(".", ",") + " s" : r.c + "/15";
   const valor = r => r.c >= 15 ? 100000 - r.t : r.c;
@@ -1450,7 +1463,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     });
     mostrar("fases");
   }
-  function irMenu() { setTimeout(avisarAmigos); modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
+  function irMenu() { setTimeout(avisarAmigos); setTimeout(salvarNuvem); modo = "inicio"; especial = null; duelo = null; diario = false; faseAtual = null; limpar(); escolher(dif); virarDia(); pintarSaldo(); pintarRapido(); pintarInicio(); mostrar("inicio"); }
   function abrir(id) { modo = id; diario = false; faseAtual = null; limpar(); escolher(dif); pintarSaldo(); $("msgCodigo").textContent = ""; $("codigo").value = ""; virarDia();
     if (id === "colecao") { aba = "skin"; visto = skin; pintarColecao(); }
     if (id === "roleta") { $("premio").textContent = ""; pintarRoleta(); }
@@ -1674,7 +1687,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   }
   function soltar() { joy = null; }
 
-  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["cena","escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
+  function mostrar(id) { document.body.dataset.tela = id || "jogo"; for (const t of ["conta","cena","escolha","dueloCfg","amigos","inicio","telaMissoes","roleta","modos","colecao","ajustes","mundos","fases","pausa","fim"]) $(t).hidden = t !== id; }
   function comecar() {
     ligarAudio();
     $("copiarFim").textContent = "Copiar resultado";
@@ -1860,7 +1873,7 @@ if (typeof module !== "undefined") module.exports = Eco;
     const a = dados.desafio, b = o.desafio;
     if (b && b.d > a.d) dados.desafio = b;
     else if (b && b.d === a.d) dados.desafio = { d: a.d, t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t, c: Math.max(a.c, b.c), n: Math.max(a.n, b.n) };
-    for (const k of ["controle", "sens", "trilha", "volTrap", "volReg", "volFunk", "volHouse", "volLofi"]) if (o[k] !== undefined) dados[k] = o[k];
+    for (const k of ["controle", "sens", "trilha", "volTrap", "volReg", "volFunk", "volHouse", "volLofi", "fundo"]) if (o[k] !== undefined) dados[k] = o[k];
     for (const k of ["diario", "bonus", "dPago"]) if ((o[k] || "") > dados[k]) dados[k] = o[k];
     if (o.dia && o.dia.d > dados.dia.d) dados.dia = o.dia;
     else if (o.dia && o.dia.d === dados.dia.d) dados.dia = { d: o.dia.d, p: dados.dia.p.map((n, i) => Math.max(n, o.dia.p[i])), r: dados.dia.r.map((b, i) => b || o.dia.r[i]) };
@@ -1889,13 +1902,68 @@ if (typeof module !== "undefined") module.exports = Eco;
   $("amigosBtn").onclick = () => { abrir("amigos"); atualizar(); };
   $("atualizar").onclick = () => atualizar();
   $("qualRank").onclick = e => { if (e.target.dataset.rank) { rank = e.target.dataset.rank; pintarAmigos(); } };
-  $("entrar").onclick = async () => {
-    const nome = $("meuNome").value.trim();
-    if (!/^[A-Za-z0-9À-ÿ_ ]{3,12}$/.test(nome)) return aviso(ERROS.apelido_ruim);
-    if (!conta.token) conta.token = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
-    salvarConta(); aviso("Entrando...");
-    try { await rpc("eco_entrar", { p_apelido: nome }); conta.nome = nome; salvarConta(); await atualizar(); } catch (e) { aviso(explicar(e)); }
+  /* ---- conta: apelido e senha, progresso salvo no servidor ---- */
+  let enviado = "", temSenha = true, ocupado = false;
+  const novoToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+  const avisoConta = t => { $("msgConta").textContent = t; };
+  function pintarConta() {
+    const dentro = !!conta.nome;
+    $("tituloConta").textContent = dentro ? "Olá, " + conta.nome : "Sua conta";
+    for (const id of ["meuNome", "criarConta", "fazerLogin", "dicaConta"]) $(id).hidden = dentro;
+    $("minhaSenha").hidden = dentro && temSenha; $("criarSenha").hidden = !dentro || temSenha; $("sairConta").hidden = !dentro || !temSenha;
+    $("pularConta").textContent = dentro ? "Voltar" : "Jogar sem conta";
+  }
+  function telaConta(msg) { abrir("conta"); try { localStorage.setItem("eco.perguntou", "1"); } catch (_) {} $("minhaSenha").value = ""; pintarConta(); avisoConta(msg || ""); if (conta.nome) sincronizar(); }
+  async function salvarNuvem() {
+    if (!ONLINE.url || !conta.nome) return;
+    const c = gerarCodigo(); if (c === enviado) return;
+    try { await rpc("eco_salvar", { p_progresso: c }); enviado = c; } catch (_) {}
+  }
+  async function sincronizar() {   // junta o que está no servidor com o que está no aparelho
+    if (!ONLINE.url || !conta.nome || ocupado) return;
+    ocupado = true;
+    try {
+      const o = await rpc("eco_carregar", {});
+      if (["inicio", "conta"].includes(modo)) {   // nunca mexe no progresso no meio de uma partida
+        temSenha = !!o.senha; conta.nome = o.apelido; salvarConta();
+        const l = o.progresso && lerCodigo(o.progresso); if (l) aplicar(l);
+        await salvarNuvem();
+        if (modo === "conta") { pintarConta(); avisoConta(temSenha ? "Progresso salvo na nuvem." : "Crie uma senha para não perder a conta."); }
+      }
+    } catch (e) {
+      if (e.message === "sem_conta") { conta = { token: "", nome: "", fila: [] }; salvarConta(); if (modo === "conta") pintarConta(); }
+      if (modo === "conta") avisoConta(explicar(e));
+    }
+    ocupado = false;
+  }
+  async function acessar(criando) {
+    const nome = $("meuNome").value.trim(), senha = $("minhaSenha").value;
+    if (!/^[A-Za-z0-9À-ÿ_ ]{3,12}$/.test(nome)) return avisoConta(ERROS.apelido_ruim);
+    if (senha.length < 6) return avisoConta(ERROS.senha_curta);
+    conta = { token: novoToken(), nome: "", fila: [] }; avisoConta("Aguarde...");
+    try {
+      const r = await rpc(criando ? "eco_criar" : "eco_login", { p_apelido: nome, p_senha: senha });
+      if (r && r.erro) return avisoConta(ERROS[r.erro]);
+      conta.nome = (r && r.apelido) || nome; temSenha = true; enviado = ""; salvarConta(); $("minhaSenha").value = ""; pintarConta();
+      await sincronizar();
+    } catch (e) { avisoConta(explicar(e)); }
+  }
+  $("criarConta").onclick = () => acessar(true);
+  $("fazerLogin").onclick = () => acessar(false);
+  $("criarSenha").onclick = async () => {
+    if ($("minhaSenha").value.length < 6) return avisoConta(ERROS.senha_curta);
+    try { await rpc("eco_senha", { p_senha: $("minhaSenha").value }); $("minhaSenha").value = ""; temSenha = true; pintarConta(); avisoConta("Senha salva."); } catch (e) { avisoConta(explicar(e)); }
   };
+  $("sairConta").onclick = async e => {
+    const b = e.currentTarget; if (b.textContent === "Sair da conta") { b.textContent = "Confirmar saída"; return; }
+    b.textContent = "Sair da conta"; await salvarNuvem();
+    try { await rpc("eco_sair", {}); } catch (_) {}
+    conta = { token: "", nome: "", fila: [] }; enviado = ""; salvarConta(); $("meuNome").value = ""; pintarConta(); avisoConta("Você saiu. O progresso continua neste aparelho.");
+  };
+  $("pularConta").onclick = irMenu; $("abrirConta").onclick = () => telaConta(); $("entrar").onclick = () => telaConta();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) salvarNuvem(); });
+  { let perguntou = false; try { perguntou = !!localStorage.getItem("eco.perguntou"); } catch (_) {}
+    setTimeout(() => { if (!ONLINE.url) return; if (conta.nome) sincronizar(); else if (!perguntou) telaConta("Escolha um apelido para salvar seu progresso e jogar com amigos."); }); }
   $("adicionar").onclick = () => { const n = $("nomeAmigo").value.trim(); if (!n) return aviso("Escreva o apelido do amigo.");
     agir("eco_pedir", { p_apelido: n }, r => { $("nomeAmigo").value = ""; return r === "amigos" ? "Agora vocês são amigos." : "Pedido enviado."; }); };
   $("comecarDuelo").onclick = () => { nomesDuelo = ["nomeA", "nomeB"].map((id, i) => $(id).value.trim().slice(0, 10) || "J" + (i + 1)); especial = "duelo"; duelo = null; faseAtual = null; comecar(); };
@@ -1924,7 +1992,7 @@ if (typeof module !== "undefined") module.exports = Eco;
   });
   for (const ev of ["pointerup","pointercancel","lostpointercapture"])
     cv.addEventListener(ev, e => { if (joy && e.pointerId === joy.id) joy = null; });
-  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo"].includes(e.target.id)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!["codigo","nomeA","nomeB","meuNome","nomeAmigo","minhaSenha"].includes(e.target.id)) e.preventDefault(); });
 
   const MOVE = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] };
   addEventListener("keydown", e => {

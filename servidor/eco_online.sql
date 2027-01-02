@@ -26,6 +26,19 @@ create table if not exists public.eco_desafios (
   t2 int check (t2 between 0 and 36000),
   c2 int check (c2 between 0 and 15),
   criado timestamptz not null default now());
+-- contas com senha e progresso salvo (0.10)
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+alter table public.eco_jogadores add column if not exists senha text,
+  add column if not exists erros int not null default 0,
+  add column if not exists trava timestamptz,
+  add column if not exists progresso text;
+create table if not exists public.eco_sessoes (
+  segredo text primary key,
+  jogador uuid not null references public.eco_jogadores on delete cascade,
+  criado timestamptz not null default now());
+alter table public.eco_sessoes enable row level security;
+revoke all on public.eco_sessoes from anon, authenticated;
 -- ninguém lê nem escreve as tabelas direto: só pelas funções abaixo
 alter table public.eco_jogadores enable row level security;
 alter table public.eco_amizades enable row level security;
@@ -35,9 +48,10 @@ revoke all on public.eco_jogadores, public.eco_amizades, public.eco_recordes, pu
 
 create or replace function public.eco_eu(p_token text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v uuid;
+declare v uuid; h text := encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
 begin
-  select id into v from public.eco_jogadores where segredo = encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+  select id into v from public.eco_jogadores where segredo = h;
+  if v is null then select jogador into v from public.eco_sessoes where segredo = h; end if;
   if v is null then raise exception 'sem_conta'; end if;
   return v;
 end $$;
@@ -137,6 +151,72 @@ begin
         from public.eco_desafios d join public.eco_jogadores j on j.id = d.de where d.para = eu and d.t2 is null), '[]'));
 end $$;
 
+create or replace function public.eco_criar(p_apelido text, p_senha text, p_token text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if length(p_token) < 24 then raise exception 'sem_conta'; end if;
+  if length(p_senha) not between 6 and 60 then raise exception 'senha_curta'; end if;
+  insert into public.eco_jogadores (apelido, segredo, senha)
+  values (trim(p_apelido), encode(sha256(convert_to(p_token, 'UTF8')), 'hex'), extensions.crypt(p_senha, extensions.gen_salt('bf', 10)));
+exception
+  when unique_violation then raise exception 'apelido_usado';
+  when check_violation then raise exception 'apelido_ruim';
+end $$;
+
+-- devolve o erro em vez de lançar, para a contagem de tentativas não ser desfeita
+create or replace function public.eco_login(p_apelido text, p_senha text, p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare j public.eco_jogadores;
+begin
+  if length(p_token) < 24 then raise exception 'sem_conta'; end if;
+  select * into j from public.eco_jogadores where lower(apelido) = lower(trim(p_apelido)) for update;
+  if j.id is null or j.senha is null then return jsonb_build_object('erro', 'login_errado'); end if;
+  if j.trava > now() then return jsonb_build_object('erro', 'travado'); end if;
+  if extensions.crypt(p_senha, j.senha) <> j.senha then
+    update public.eco_jogadores set erros = case when erros >= 4 then 0 else erros + 1 end,
+      trava = case when erros >= 4 then now() + interval '15 minutes' else trava end where id = j.id;
+    return jsonb_build_object('erro', 'login_errado');
+  end if;
+  update public.eco_jogadores set erros = 0, trava = null where id = j.id;
+  insert into public.eco_sessoes (segredo, jogador) values (encode(sha256(convert_to(p_token, 'UTF8')), 'hex'), j.id) on conflict do nothing;
+  delete from public.eco_sessoes where segredo in (select segredo from public.eco_sessoes where jogador = j.id order by criado desc offset 5);
+  return jsonb_build_object('apelido', j.apelido);
+end $$;
+
+-- só para conta antiga, criada sem senha
+create or replace function public.eco_senha(p_token text, p_senha text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare eu uuid := public.eco_eu(p_token);
+begin
+  if length(p_senha) not between 6 and 60 then raise exception 'senha_curta'; end if;
+  update public.eco_jogadores set senha = extensions.crypt(p_senha, extensions.gen_salt('bf', 10)) where id = eu and senha is null;
+end $$;
+
+create or replace function public.eco_carregar(p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare eu uuid := public.eco_eu(p_token);
+begin
+  return (select jsonb_build_object('apelido', apelido, 'senha', senha is not null, 'progresso', progresso) from public.eco_jogadores where id = eu);
+end $$;
+
+create or replace function public.eco_salvar(p_token text, p_progresso text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare eu uuid := public.eco_eu(p_token);
+begin
+  if length(p_progresso) > 8000 then return; end if;
+  update public.eco_jogadores set progresso = p_progresso where id = eu;
+end $$;
+
+create or replace function public.eco_sair(p_token text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare h text := encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+begin
+  delete from public.eco_sessoes where segredo = h;
+  update public.eco_jogadores set segredo = encode(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 'hex') where segredo = h and senha is not null;
+end $$;
+
+grant execute on function public.eco_criar(text, text, text), public.eco_login(text, text, text), public.eco_senha(text, text),
+  public.eco_carregar(text), public.eco_salvar(text, text), public.eco_sair(text) to anon;
 revoke execute on function public.eco_eu(text), public.eco_outro(text) from public, anon, authenticated;
 grant execute on function public.eco_entrar(text, text), public.eco_pedir(text, text), public.eco_remover(text, text),
   public.eco_recorde(text, jsonb), public.eco_desafiar(text, text, text, int, int, text),
